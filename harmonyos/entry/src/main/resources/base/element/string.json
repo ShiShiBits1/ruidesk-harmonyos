@@ -1,0 +1,836 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "RuiDesk Link interface"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "RuiDesk Link remote desktop client"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "RuiDesk Link"
+    },
+    {
+      "name": "controller_subtitle",
+      "value": "Remote desktop controller"
+    },
+    {
+      "name": "peer_id_hint",
+      "value": "RustDesk ID or LAN address"
+    },
+    {
+      "name": "remote_control",
+      "value": "Remote Control"
+    },
+    {
+      "name": "file_transfer",
+      "value": "File Transfer"
+    },
+    {
+      "name": "connecting",
+      "value": "Connecting..."
+    },
+    {
+      "name": "connected",
+      "value": "Connected"
+    },
+    {
+      "name": "create_session_failed",
+      "value": "Could not start the remote session."
+    },
+    {
+      "name": "recent_connections",
+      "value": "Recent connections"
+    },
+    {
+      "name": "input_peer_id",
+      "value": "Please enter the peer ID"
+    },
+    {
+      "name": "conn_detail",
+      "value": "Connection"
+    },
+    {
+      "name": "speed",
+      "value": "Speed"
+    },
+    {
+      "name": "fps",
+      "value": "FPS"
+    },
+    {
+      "name": "delay",
+      "value": "Delay"
+    },
+    {
+      "name": "password_required",
+      "value": "Password required"
+    },
+    {
+      "name": "password_hint",
+      "value": "Enter password"
+    },
+    {
+      "name": "remember_password",
+      "value": "Remember password"
+    },
+    {
+      "name": "twofa_required",
+      "value": "Two-factor authentication"
+    },
+    {
+      "name": "twofa_hint",
+      "value": "Enter 6-digit code"
+    },
+    {
+      "name": "trust_device",
+      "value": "Trust this device"
+    },
+    {
+      "name": "ok",
+      "value": "OK"
+    },
+    {
+      "name": "cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "retry",
+      "value": "Retry"
+    },
+    {
+      "name": "back_home",
+      "value": "Back"
+    },
+    {
+      "name": "error",
+      "value": "Error"
+    },
+    {
+      "name": "keyboard",
+      "value": "Keyboard"
+    },
+    {
+      "name": "keyboard_hint",
+      "value": "Text to send to the remote"
+    },
+    {
+      "name": "key_enter",
+      "value": "Enter"
+    },
+    {
+      "name": "key_backspace",
+      "value": "Bksp"
+    },
+    {
+      "name": "refresh",
+      "value": "Refresh"
+    },
+    {
+      "name": "disconnect",
+      "value": "Disconnect"
+    },
+    {
+      "name": "display",
+      "value": "Display"
+    },
+    {
+      "name": "local",
+      "value": "Local"
+    },
+    {
+      "name": "remote",
+      "value": "Remote"
+    },
+    {
+      "name": "parent_dir",
+      "value": "Up"
+    },
+    {
+      "name": "open",
+      "value": "Open"
+    },
+    {
+      "name": "empty_dir",
+      "value": "(empty directory)"
+    },
+    {
+      "name": "upload_to_remote",
+      "value": "Upload to remote"
+    },
+    {
+      "name": "download_to_local",
+      "value": "Download to local"
+    },
+    {
+      "name": "select_local_file",
+      "value": "Select a local item first"
+    },
+    {
+      "name": "select_remote_file",
+      "value": "Select a remote item first"
+    },
+    {
+      "name": "local_root_reached",
+      "value": "Already at the root"
+    },
+    {
+      "name": "remote_root_reached",
+      "value": "Already at the root"
+    },
+    {
+      "name": "file_num",
+      "value": "File #"
+    },
+    {
+      "name": "cancel_job",
+      "value": "Cancel"
+    },
+    {
+      "name": "override_confirm_title",
+      "value": "File exists, overwrite?"
+    },
+    {
+      "name": "override",
+      "value": "Overwrite"
+    },
+    {
+      "name": "skip",
+      "value": "Skip"
+    },
+    {
+      "name": "settings",
+      "value": "Settings"
+    },
+    {
+      "name": "network_settings",
+      "value": "Network settings"
+    },
+    {
+      "name": "network_settings_hint",
+      "value": "Leave these fields blank to use the default RustDesk servers."
+    },
+    {
+      "name": "id_server",
+      "value": "ID server"
+    },
+    {
+      "name": "id_server_hint",
+      "value": "host or host:port"
+    },
+    {
+      "name": "relay_server",
+      "value": "Relay server"
+    },
+    {
+      "name": "relay_server_hint",
+      "value": "Empty = assigned by ID server"
+    },
+    {
+      "name": "api_server",
+      "value": "API server"
+    },
+    {
+      "name": "api_server_hint",
+      "value": "Empty = derived from ID server"
+    },
+    {
+      "name": "server_key",
+      "value": "Key"
+    },
+    {
+      "name": "server_key_hint",
+      "value": "Public key of your hbbs, empty if unset"
+    },
+    {
+      "name": "save",
+      "value": "Save"
+    },
+    {
+      "name": "settings_saved",
+      "value": "Settings saved"
+    },
+    {
+      "name": "remote_cursor",
+      "value": "Remote cursor"
+    },
+    {
+      "name": "sync_clipboard",
+      "value": "Sync clipboard"
+    },
+    {
+      "name": "clipboard_paste_hint",
+      "value": "Long-press the box to paste the local clipboard"
+    },
+    {
+      "name": "send",
+      "value": "Send"
+    },
+    {
+      "name": "clipboard_sent",
+      "value": "Clipboard sent to remote"
+    },
+    {
+      "name": "clipboard_send_failed",
+      "value": "Failed to send clipboard"
+    },
+    {
+      "name": "clipboard_empty",
+      "value": "Nothing to send"
+    },
+    {
+      "name": "import_from_system",
+      "value": "Import"
+    },
+    {
+      "name": "export_to_system",
+      "value": "Export"
+    },
+    {
+      "name": "import_done",
+      "value": "Import completed"
+    },
+    {
+      "name": "export_done",
+      "value": "Export completed"
+    },
+    {
+      "name": "import_export_failed",
+      "value": "Operation failed"
+    },
+    {
+      "name": "pointer_mode",
+      "value": "Pointer"
+    },
+    {
+      "name": "quick_actions",
+      "value": "Quick actions"
+    },
+    {
+      "name": "qa_task_manager",
+      "value": "Task manager (Ctrl+Shift+Esc)"
+    },
+    {
+      "name": "qa_ctrl_alt_del",
+      "value": "Ctrl+Alt+Del"
+    },
+    {
+      "name": "qa_alt_f4",
+      "value": "Close app (Alt+F4)"
+    },
+    {
+      "name": "qa_win",
+      "value": "Start menu (Win)"
+    },
+    {
+      "name": "qa_win_r",
+      "value": "Run (Win+R)"
+    },
+    {
+      "name": "qa_win_d",
+      "value": "Show desktop (Win+D)"
+    },
+    {
+      "name": "qa_win_l",
+      "value": "Lock (Win+L)"
+    },
+    {
+      "name": "qa_lock_screen",
+      "value": "Lock screen"
+    },
+    {
+      "name": "view_camera",
+      "value": "View Camera"
+    },
+    {
+      "name": "voice_call_start",
+      "value": "Voice Call"
+    },
+    {
+      "name": "voice_call_end",
+      "value": "End Call"
+    },
+    {
+      "name": "voice_call_waiting",
+      "value": "Calling..."
+    },
+    {
+      "name": "voice_call_failed",
+      "value": "Voice call request failed"
+    },
+    {
+      "name": "record_start",
+      "value": "Record"
+    },
+    {
+      "name": "record_stop",
+      "value": "Stop Rec"
+    },
+    {
+      "name": "record_not_allowed",
+      "value": "Recording not allowed by peer"
+    },
+    {
+      "name": "clipboard_image_received",
+      "value": "Image copied to pasteboard"
+    },
+    {
+      "name": "mic_permission_reason",
+      "value": "Used for voice calls with the remote peer"
+    },
+    {
+      "name": "mic_denied",
+      "value": "Microphone permission denied"
+    },
+    {
+      "name": "display_settings",
+      "value": "Display Settings"
+    },
+    {
+      "name": "image_quality",
+      "value": "Image quality"
+    },
+    {
+      "name": "quality_best",
+      "value": "Best"
+    },
+    {
+      "name": "quality_balanced",
+      "value": "Balanced"
+    },
+    {
+      "name": "quality_low",
+      "value": "Low"
+    },
+    {
+      "name": "quality_custom",
+      "value": "Custom"
+    },
+    {
+      "name": "bitrate",
+      "value": "Quality"
+    },
+    {
+      "name": "fps_limit",
+      "value": "FPS limit"
+    },
+    {
+      "name": "codec_preference",
+      "value": "Codec preference"
+    },
+    {
+      "name": "current_codec",
+      "value": "Current codec"
+    },
+    {
+      "name": "codec_auto",
+      "value": "Auto"
+    },
+    {
+      "name": "view_only",
+      "value": "View only"
+    },
+    {
+      "name": "close",
+      "value": "Close"
+    },
+    {
+      "name": "quick_switch_display",
+      "value": "Displays"
+    },
+    {
+      "name": "quick_mode",
+      "value": "Mode"
+    },
+    {
+      "name": "mode_switched_touch",
+      "value": "Touch mode"
+    },
+    {
+      "name": "mode_switched_pointer",
+      "value": "Pointer mode"
+    },
+    {
+      "name": "virtual_mouse",
+      "value": "Virtual mouse"
+    },
+    {
+      "name": "vm_left",
+      "value": "Left click"
+    },
+    {
+      "name": "vm_double",
+      "value": "Double click"
+    },
+    {
+      "name": "vm_right",
+      "value": "Right click"
+    },
+    {
+      "name": "vm_middle",
+      "value": "Middle click"
+    },
+    {
+      "name": "vm_scroll_up",
+      "value": "Scroll up"
+    },
+    {
+      "name": "vm_scroll_down",
+      "value": "Scroll down"
+    },
+    {
+      "name": "transfer_list",
+      "value": "Transfer list"
+    },
+    {
+      "name": "transfer_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "transfer_state_waiting",
+      "value": "Waiting"
+    },
+    {
+      "name": "transfer_state_transferring",
+      "value": "Transferring"
+    },
+    {
+      "name": "transfer_state_finished",
+      "value": "Finished"
+    },
+    {
+      "name": "transfer_state_cancelled",
+      "value": "Cancelled"
+    },
+    {
+      "name": "transfer_state_skipped",
+      "value": "Skipped"
+    },
+    {
+      "name": "transfer_state_failed",
+      "value": "Failed"
+    },
+    {
+      "name": "job_cancelled_toast",
+      "value": "Job cancelled"
+    },
+    {"name": "share_screen_entry", "value": "Share screen"},
+    {"name": "share_title", "value": "Controlled (Share)"},
+    {"name": "share_id_label", "value": "This device ID"},
+    {"name": "share_password_label", "value": "Temporary password"},
+    {"name": "share_permanent_password_badge", "value": "Permanent password set"},
+    {"name": "share_password_refresh", "value": "Refresh"},
+    {"name": "share_start", "value": "Start sharing"},
+    {"name": "share_stop", "value": "Stop sharing"},
+    {"name": "share_start_hint", "value": "The system consent dialog appears when sharing starts."},
+    {"name": "share_service_running", "value": "Sharing your screen"},
+    {"name": "share_service_stopped", "value": "Sharing stopped"},
+    {"name": "share_waiting_consent", "value": "Waiting for system consent..."},
+    {"name": "share_capture_started", "value": "Screen sharing started"},
+    {"name": "share_capture_stopped", "value": "Screen sharing stopped"},
+    {"name": "share_capture_canceled", "value": "Screen sharing was canceled"},
+    {"name": "share_capture_interrupted", "value": "Screen sharing was interrupted"},
+    {"name": "share_capture_start_failed", "value": "Failed to start screen capture"},
+    {"name": "share_background_failed", "value": "Notification permission is off: sharing will drop in background"},
+    {"name": "share_requests", "value": "Connection requests"},
+    {"name": "share_connected", "value": "Connected peers"},
+    {"name": "share_accept", "value": "Accept"},
+    {"name": "share_reject", "value": "Reject"},
+    {"name": "share_disconnect", "value": "Disconnect"},
+    {"name": "share_voice_call_incoming", "value": "Incoming voice call"},
+    {"name": "share_voice_call_in_progress", "value": "In voice call"},
+    {"name": "chat_title", "value": "Chat"},
+    {"name": "chat_placeholder", "value": "Type a message"},
+    {"name": "chat_send", "value": "Send"},
+    {"name": "chat_no_connection", "value": "Connection closed"},
+    {"name": "back", "value": "Back"},
+    {"name": "copied", "value": "Copied"},
+    {"name": "share_id_reachable_hint", "value": "The ID is reachable while the app is open; tap Start sharing to stream the screen."},
+    {"name": "chat_send_failed", "value": "Failed to send the message"},
+    {"name": "recording_badge", "value": "Recording"},
+    {"name": "voice_call_active", "value": "In call"},
+    {"name": "display_single", "value": "The remote side has only one display"},
+    {"name": "conn_encrypted", "value": "encrypted"},
+    {"name": "conn_unencrypted", "value": "unencrypted"},
+    {"name": "conn_direct", "value": "direct"},
+    {"name": "conn_relayed", "value": "relayed"},
+    {"name": "perm_keyboard", "value": "Keyboard"},
+    {"name": "perm_clipboard", "value": "Clipboard"},
+    {"name": "perm_audio", "value": "Audio"},
+    {"name": "perm_recording", "value": "Recording"},
+    {"name": "perm_file", "value": "File"},
+    {"name": "perm_restart", "value": "Restart"},
+    {"name": "perm_block_input", "value": "Block input"},
+    {"name": "perm_privacy_mode", "value": "Privacy mode"},
+    {"name": "voice_call_no_answer", "value": "No answer, call cancelled"},
+    {"name": "gesture_hint", "value": "Two-finger tap = right click · Three-finger tap = quick actions · Long-press = right click · Tap then hold-drag = drag · Pinch = zoom · Two-finger drag = scroll"},
+    {
+      "name": "share_perm_pwd_set",
+      "value": "Set permanent password"
+    },
+    {
+      "name": "share_perm_pwd_change",
+      "value": "Change permanent password"
+    },
+    {
+      "name": "share_perm_pwd_hint",
+      "value": "Permanent password (letters and digits)"
+    },
+    {
+      "name": "share_perm_pwd_save",
+      "value": "Save"
+    },
+    {
+      "name": "share_perm_pwd_saved",
+      "value": "Permanent password saved"
+    },
+    {
+      "name": "share_perm_pwd_failed",
+      "value": "Failed to save the permanent password"
+    },
+    {
+      "name": "share_perm_pwd_empty",
+      "value": "Enter a password"
+    },
+    {
+      "name": "share_view_only",
+      "value": "Keyboard and mouse control was not authorized, continuing in view-only mode"
+    },
+    {
+      "name": "pasteboard_permission_reason",
+      "value": "Used to sync the clipboard with the remote peer"
+    },
+    {
+      "name": "share_clipboard_title",
+      "value": "Send local clipboard"
+    },
+    {
+      "name": "share_clipboard_hint",
+      "value": "Use the paste button to send this computer's clipboard to the connected peer."
+    },
+    {
+      "name": "share_clipboard_needs_peer",
+      "value": "Connect a peer first"
+    },
+    {
+      "name": "clipboard_read_failed",
+      "value": "Failed to read the clipboard"
+    },
+    {
+      "name": "screen_recording_permission_reason",
+      "value": "Used to share this device's screen with a remote peer without asking every time"
+    },
+    {
+      "name": "control_device_permission_reason",
+      "value": "Used to let a remote peer control this device's keyboard and mouse"
+    },
+    {
+      "name": "share_permissions_title",
+      "value": "One-time permissions"
+    },
+    {
+      "name": "share_permissions_hint",
+      "value": "Turn on screen sharing and input control in Settings once, and remote sessions stop asking for confirmation."
+    },
+    {
+      "name": "share_permissions_button",
+      "value": "Enable in Settings"
+    },
+    {
+      "name": "share_permissions_granted",
+      "value": "Enabled - no more confirmation prompts"
+    },
+    {
+      "name": "connect_device",
+      "value": "Connect to a device"
+    },
+    {
+      "name": "connection_instruction",
+      "value": "Enter the ID shown in RustDesk or a LAN address for direct access."
+    },
+    {
+      "name": "remote_device_id",
+      "value": "Remote device ID"
+    },
+    {
+      "name": "core_unavailable",
+      "value": "The RustDesk core could not start. Reinstall a build that includes the native library."
+    },
+    {
+      "name": "recent_empty",
+      "value": "Devices you connect to will appear here."
+    },
+    {
+      "name": "remove_recent",
+      "value": "Remove from recent connections"
+    },
+    {
+      "name": "settings_save_failed",
+      "value": "Could not save the server settings. Try again."
+    },
+    { "name": "connect_tab", "value": "Connect" },
+    { "name": "devices_tab", "value": "Devices" },
+    { "name": "recent_tab", "value": "Recent" },
+    { "name": "favorites_tab", "value": "Favorites" },
+    { "name": "discover_tab", "value": "Nearby" },
+    { "name": "add_favorite", "value": "Add to favorites" },
+    { "name": "remove_favorite", "value": "Remove from favorites" },
+    { "name": "favorites_empty", "value": "Favorite devices from your recent connections or nearby devices." },
+    { "name": "discovery_running", "value": "Discovering…" },
+    { "name": "discover_action", "value": "Discover on LAN" },
+    { "name": "discovery_hint", "value": "Connect to the same network as the other device." },
+    { "name": "discovery_failed", "value": "Discovery failed. Check your local network connection." },
+    { "name": "discovery_empty", "value": "No RustDesk devices responded." },
+    { "name": "force_relay_option", "value": "Always use a relay for this connection" },
+    { "name": "server_address_invalid", "value": "Enter the ID and relay servers as a host or host:port." },
+    { "name": "server_key_invalid", "value": "Enter the public key provided by the RustDesk server." },
+    { "name": "server_import_invalid", "value": "The clipboard does not contain a RustDesk server configuration." },
+    { "name": "server_import_review", "value": "Review the imported settings before saving." },
+    { "name": "server_import_label", "value": "Paste RustDesk configuration" },
+    { "name": "server_export_label", "value": "Copy server configuration" },
+    { "name": "server_export_copied", "value": "Server configuration copied." },
+    { "name": "server_export_failed", "value": "Could not copy the server configuration." },
+    { "name": "share_confirm_each", "value": "Viewers must be approved here before they can see your screen." },
+    { "name": "share_setup_failed", "value": "Could not share the screen. Check notifications and screen sharing permission." },
+    { "name": "copy_share_id", "value": "Copy ID" },
+    {"name": "settings_general", "value": "General"},
+    {"name": "settings_security", "value": "Security"},
+    {"name": "settings_network", "value": "Network"},
+    {"name": "settings_display", "value": "Display"},
+    {"name": "settings_about", "value": "About"},
+    {"name": "settings_back", "value": "Back"},
+    {"name": "settings_server", "value": "ID/Relay Server"},
+    {"name": "settings_server_detail", "value": "ID, relay, API server and public key"},
+    {"name": "settings_proxy", "value": "SOCKS5/HTTP(S) Proxy"},
+    {"name": "settings_proxy_unavailable", "value": "Unavailable in this HarmonyOS build"},
+    {"name": "settings_websocket", "value": "Use WebSocket"},
+    {"name": "settings_websocket_detail", "value": "Use WebSocket for supported servers"},
+    {"name": "settings_insecure_tls", "value": "Allow insecure TLS fallback"},
+    {"name": "settings_insecure_tls_detail", "value": "Retry without verifying the server certificate if validation fails."},
+    {"name": "settings_disable_udp", "value": "Disable UDP"},
+    {"name": "settings_disable_udp_detail", "value": "Use TCP instead of UDP for ID server registration."},
+    {"name": "settings_open_failed", "value": "Could not open settings"},
+    {"name": "settings_keep_screen_on", "value": "Keep screen on"},
+    {"name": "settings_keep_screen_on_detail", "value": "During remote desktop and file transfer sessions"},
+    {"name": "settings_show_cursor", "value": "Show remote cursor"},
+    {"name": "settings_show_cursor_detail", "value": "Default for new remote desktop sessions"},
+    {"name": "settings_share_detail", "value": "Approve each request locally. Device control is available on supported HarmonyOS PCs."},
+    {"name": "settings_core_license", "value": "RustDesk core · GNU AGPL v3"},
+    {"name": "settings_version", "value": "Version"},
+    {"name": "remote_toolbar", "value": "Remote session tools"},
+    {"name": "remote_toolbar_close", "value": "Close remote session tools"},
+    {"name": "settings_account", "value": "Account"},
+    {"name": "account_api_server", "value": "RustDesk API server"},
+    {"name": "account_api_unavailable", "value": "Server address unavailable"},
+    {"name": "account_api_hint", "value": "Use a RustDesk account for this API server. Change the address in Network settings."},
+    {"name": "account_http_hint", "value": "This HTTP server receives credentials over an unencrypted connection."},
+    {"name": "account_invalid_server", "value": "The API server address is invalid. Check it in Network settings."},
+    {"name": "account_device_unavailable", "value": "Could not read the RustDesk device identity."},
+    {"name": "account_username", "value": "Username"},
+    {"name": "account_password", "value": "Password"},
+    {"name": "account_remember", "value": "Stay signed in"},
+    {"name": "account_login", "value": "Sign in"},
+    {"name": "account_logout", "value": "Sign out"},
+    {"name": "account_verify", "value": "Verify"},
+    {"name": "account_email_code", "value": "Email verification code"},
+    {"name": "account_tfa", "value": "Authenticator code"},
+    {"name": "account_retry", "value": "Retry session check"},
+    {"name": "account_code_rejected", "value": "The server rejected this code. Check the latest code and retry."},
+    {"name": "account_login_rejected", "value": "The server rejected sign-in. Check your account and password."},
+    {"name": "account_response_error", "value": "The server did not return a compatible RustDesk account response."},
+    {"name": "account_connection_error", "value": "Could not reach the account server. Check the API address and your connection."},
+    {"name": "account_rate_limit", "value": "Too many attempts. Try again later."},
+    {"name": "account_session_expired", "value": "Your session expired. Sign in again."},
+    {"name": "account_verify_error", "value": "Could not verify your saved session. Try again."},
+    {"name": "account_storage_error", "value": "Could not access the saved session securely."},
+    {"name": "account_logout_local", "value": "Signed out on this device. The server did not confirm sign-out."},
+    {"name": "swipe_favorite", "value": "Favorite"},
+    {"name": "swipe_rename", "value": "Rename"},
+    {"name": "swipe_delete", "value": "Delete"},
+    {"name": "rename_device", "value": "Rename device"},
+    {"name": "device_name_placeholder", "value": "Device name"},
+    {"name": "device_name_reset_hint", "value": "Leave blank to restore the default name."},
+    {"name": "device_options", "value": "Device options"},
+    {"name": "device_force_relay", "value": "Always use relay"},
+    {"name": "address_book_tab", "value": "Address book"},
+    {"name": "accessible_devices_tab", "value": "Accessible devices"},
+    {"name": "personal_address_book", "value": "My address book"},
+    {"name": "directory_sign_in", "value": "Sign in under Settings → Account to see your devices."},
+    {"name": "directory_unavailable", "value": "The current API server does not provide this list for your account."},
+    {"name": "directory_load_error", "value": "Could not load devices. Refresh to retry."},
+    {"name": "directory_loading", "value": "Loading devices…"},
+    {"name": "directory_empty", "value": "No devices in this list."},
+    {"name": "change_device_view", "value": "Change view"},
+    {"name": "device_view_grid", "value": "Cards"},
+    {"name": "device_view_list", "value": "List"},
+    {"name": "device_view_compact", "value": "Compact list"},
+    {"name": "id_server_responding", "value": "ID server reachable"},
+    {"name": "id_server_checking", "value": "Checking ID server…"},
+    {"name": "id_server_no_response", "value": "No response from ID server"},
+    {"name": "device_online", "value": "Online"},
+    {"name": "device_offline", "value": "Offline"},
+    {"name": "device_online_lan", "value": "Online on LAN"},
+    {"name": "device_status_unknown", "value": "Status unknown"},
+    {"name": "refresh_rendezvous_status", "value": "Refresh server and device status"},
+    {"name": "settings_system_default", "value": "Follow system"},
+    {"name": "settings_theme_light", "value": "Light"},
+    {"name": "settings_theme_dark", "value": "Dark"},
+    {"name": "settings_display_fit", "value": "Fit to screen"},
+    {"name": "settings_display_original", "value": "Original pixels"},
+    {"name": "settings_device_preference", "value": "Use saved device settings"},
+    {"name": "settings_view_only", "value": "View only"},
+    {"name": "settings_service", "value": "Service"},
+    {"name": "settings_service_detail", "value": "Manage local screen sharing and incoming requests"},
+    {"name": "settings_appearance", "value": "Appearance"},
+    {"name": "settings_theme", "value": "Theme"},
+    {"name": "settings_language", "value": "Language"},
+    {"name": "settings_session", "value": "Remote sessions"},
+    {"name": "settings_incoming", "value": "Incoming connections"},
+    {"name": "settings_share_permissions", "value": "Screen sharing permissions"},
+    {"name": "settings_local_device_id", "value": "This device ID"},
+    {"name": "settings_outgoing", "value": "Outgoing connections"},
+    {"name": "settings_clipboard", "value": "Sync local clipboard"},
+    {"name": "settings_clipboard_detail", "value": "Send and receive clipboard content in remote sessions"},
+    {"name": "settings_clipboard_disabled", "value": "Local clipboard sync is off"},
+    {"name": "settings_new_session_display", "value": "Defaults for new sessions"},
+    {"name": "settings_display_scale", "value": "Display size"},
+    {"name": "settings_display_quality", "value": "Image quality"},
+    {"name": "settings_display_codec", "value": "Preferred codec"},
+    {"name": "settings_display_interaction", "value": "Interaction mode"},
+    {"name": "settings_development", "value": "Development"},
+    {"name": "settings_development_detail", "value": "RuiDesk Link is an independent third-party HarmonyOS client compatible with RustDesk. It is based on the RustDesk open-source project and its community HarmonyOS port, with a native ArkUI interface and a Rust session core."},
+    {"name": "settings_upstream", "value": "Official RustDesk repository"},
+    {"name": "settings_upstream_detail", "value": "rustdesk/rustdesk on GitHub"},
+    {"name": "settings_core_source", "value": "Source code for this release"},
+    {"name": "settings_core_source_detail", "value": "HarmonyOS app and Rust core on GitHub"},
+    {"name": "settings_license", "value": "Open-source license"},
+    {"name": "settings_license_detail", "value": "GNU Affero General Public License v3"},
+    {"name": "settings_privacy_policy", "value": "Privacy policy"},
+    {"name": "settings_privacy_policy_detail", "value": "View the policy hosted by AppGallery"},
+    {"name": "settings_privacy_policy_unavailable", "value": "The AppGallery privacy policy is unavailable"},
+    {"name": "device_platform_unknown", "value": "Unknown platform"},
+    {"name": "device_platform_windows", "value": "Windows"},
+    {"name": "device_platform_macos", "value": "macOS"},
+    {"name": "device_platform_linux", "value": "Linux"},
+    {"name": "device_platform_android", "value": "Android"},
+    {"name": "device_platform_ios", "value": "iOS"},
+    {"name": "device_platform_harmonyos", "value": "HarmonyOS"},
+    {"name": "share_control_hint", "value": "After accepting a request, you can allow that viewer to control this device."},
+    {"name": "share_request_pending", "value": "Waiting for approval"},
+    {"name": "share_viewing", "value": "Connected · View only"},
+    {"name": "share_control_active", "value": "Connected · Device control allowed"},
+    {"name": "share_control_allow", "value": "Allow device control"},
+    {"name": "share_control_stop", "value": "Stop device control"},
+    {"name": "share_control_waiting", "value": "Waiting for permission…"},
+    {"name": "share_control_failed", "value": "Could not change device control permission"},
+    {"name": "share_accept_failed", "value": "Could not accept the request"},
+    {"name": "share_disconnect_failed", "value": "Could not close the connection"},
+    {"name": "share_control_unavailable", "value": "This device can share its screen for viewing. Device control is available on supported HarmonyOS PCs."},
+    {"name": "share_rotation_consent", "value": "The screen rotated. Allow screen sharing again to resume in the new orientation."},
+    {"name": "share_continue_on_home", "value": "Sharing continues when you return home. You can stop it here."},
+    {"name": "share_active_short", "value": "Sharing on"},
+    {"name": "share_pending_short", "value": "Approve request"}
+  ]
+}

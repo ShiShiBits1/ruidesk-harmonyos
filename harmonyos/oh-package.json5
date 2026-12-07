@@ -1,0 +1,8 @@
+{
+  "modelVersion": "26.0.0",
+  "description": "DeskLink native HarmonyOS controller built on the RustDesk core.",
+  "dependencies": {
+  },
+  "devDependencies": {
+  }
+}

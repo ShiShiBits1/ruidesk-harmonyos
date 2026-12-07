@@ -1,0 +1,10 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/RemotePage",
+    "pages/FileTransferPage",
+    "pages/ScreenSharePage",
+    "pages/ServerSettingsPage",
+    "pages/LicensePage"
+  ]
+}
