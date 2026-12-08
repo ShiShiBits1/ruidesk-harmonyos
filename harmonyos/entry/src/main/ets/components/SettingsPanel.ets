@@ -15,7 +15,7 @@ const MUTED = $r('app.color.desk_muted');
 const ACCENT = $r('app.color.desk_accent');
 const BORDER = $r('app.color.desk_border');
 const UPSTREAM = 'https://github.com/rustdesk/rustdesk';
-const CORE_SOURCE = 'https://github.com/ShiShiBits1/ruidesk-harmonyos/tree/v0.2.17';
+const CORE_SOURCE = 'https://github.com/ShiShiBits1/ruidesk-harmonyos/tree/v0.2.18';
 
 class Choice {
   readonly key: string;
@@ -243,7 +243,7 @@ export struct SettingsPanel {
     Row({ space: 12 }) {
       this.rowLabel(label, detail)
       SymbolGlyph($r('sys.symbol.chevron_right'))
-        .fontSize(15)
+        .fontSize(26)
         .fontColor([MUTED])
         .accessibilityLevel('no')
     }

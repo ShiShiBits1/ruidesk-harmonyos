@@ -647,8 +647,7 @@ struct FileTransferPage {
       Text(e.name)
         .fontSize(13)
         .fontColor(TRANSFER_INK)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .wordBreak(WordBreak.BREAK_ALL)
         .layoutWeight(1)
       if (!e.isDir) {
         Text(formatBytes(e.size)).fontSize(11).fontColor(TRANSFER_MUTED)
@@ -847,7 +846,8 @@ struct FileTransferPage {
             .scrollBar(BarState.Auto)
           }
           .width('100%')
-          .height(170)
+          .height('26%')
+          .constraintSize({ maxHeight: 170 })
           .backgroundColor($r('app.color.desk_soft'))
         }
       }

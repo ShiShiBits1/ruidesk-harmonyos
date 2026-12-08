@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.shishibits.ruidesk",
     "vendor": "DeskLink",
-    "versionCode": 217,
-    "versionName": "0.2.17",
+    "versionCode": 218,
+    "versionName": "0.2.18",
     "icon": "$media:desklink_icon",
     "label": "$string:app_name"
   }

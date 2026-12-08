@@ -34,6 +34,7 @@ const MOUSE_BUTTON_BACK = 0x08;
 const MOUSE_BUTTON_FORWARD = 0x10;
 // Two-finger scroll sensitivity multiplier (tunable).
 const WHEEL_FACTOR = 5;
+const MULTI_TOUCH_SLOP = 7;
 const LONG_PRESS_MS = 500;
 // A waiting voice call must not outlive the user's attention: the desktop CM
 // never surfaces an accept dialog for a client-initiated request (it only
@@ -107,6 +108,21 @@ class TouchTrack {
   startX: number = 0;
   startY: number = 0;
   moved: boolean = false;
+}
+
+enum MultiTouchMode {
+  Pending,
+  Scroll,
+  Zoom,
+  Pan
+}
+
+class MultiTouchFrame {
+  windowX: number = 0;
+  windowY: number = 0;
+  localX: number = 0;
+  localY: number = 0;
+  span: number = 0;
 }
 
 // Quick-actions panel entry: label resource and the callback that runs when
@@ -296,12 +312,8 @@ struct RemotePage {
   // again by the page-level key handler.
   private textInputFocused: boolean = false;
   // gesture bookkeeping
-  private lastWheelOffsetY: number = 0;
-  private lastWheelOffsetX: number = 0;
-  private pinchBase: number = 1;
-  private pinching: boolean = false;
-  private lastFocalX: number = 0;
-  private lastFocalY: number = 0;
+  private multiTouchMode: MultiTouchMode = MultiTouchMode.Pending;
+  private multiTouchFrame: MultiTouchFrame | undefined = undefined;
   // One-finger drag: moves the cursor only; a drag that starts right after a
   // tap (hold-drag) presses the left button instead.
   private panDragging: boolean = false;
@@ -904,33 +916,79 @@ struct RemotePage {
     return 0;
   }
 
-  // Mean finger position, in component-local vp. The pinch gesture uses it as
-  // its focal point so zooming also follows finger drift (standard viewer
-  // behavior); a pure two-finger drag keeps the inter-finger distance, but the
-  // pinch recognizer still fires first in practice, so this - not the
-  // two-finger pan - is what pans the zoomed viewport.
-  private focalX(e: GestureEvent): number {
-    let sum = 0;
-    let count = 0;
-    for (const f of e.fingerList) {
-      if (f !== undefined && f !== null) {
-        sum += f.localX;
-        count += 1;
-      }
+  private readMultiTouchFrame(e: TouchEvent): MultiTouchFrame | undefined {
+    const touches = e.touches.filter((touch: TouchObject): boolean => touch !== undefined && touch !== null);
+    if ((touches.length !== 2 && touches.length !== 3) || touches.length !== this.touchTracks.length) {
+      return undefined;
     }
-    return count > 0 ? sum / count : 0;
+    const frame = new MultiTouchFrame();
+    for (const touch of touches) {
+      frame.windowX += touch.windowX / touches.length;
+      frame.windowY += touch.windowY / touches.length;
+      frame.localX += touch.x / touches.length;
+      frame.localY += touch.y / touches.length;
+    }
+    if (touches.length === 2) {
+      frame.span = Math.hypot(touches[0].windowX - touches[1].windowX, touches[0].windowY - touches[1].windowY);
+    }
+    return frame;
   }
 
-  private focalY(e: GestureEvent): number {
-    let sum = 0;
-    let count = 0;
-    for (const f of e.fingerList) {
-      if (f !== undefined && f !== null) {
-        sum += f.localY;
-        count += 1;
-      }
+  private updateMultiTouch(e: TouchEvent): void {
+    const previous = this.multiTouchFrame;
+    if (previous === undefined) {
+      return;
     }
-    return count > 0 ? sum / count : 0;
+    const next = this.readMultiTouchFrame(e);
+    if (next === undefined) {
+      return;
+    }
+    const dx = next.windowX - previous.windowX;
+    const dy = next.windowY - previous.windowY;
+    const travel = Math.hypot(dx, dy);
+    if (this.multiTouchMode === MultiTouchMode.Pending) {
+      if (this.touchTracks.length === 3) {
+        if (this.viewScale <= 1 || travel < MULTI_TOUCH_SLOP) {
+          return;
+        }
+        this.multiTouchMode = MultiTouchMode.Pan;
+      } else {
+        const stretch = Math.abs(next.span - previous.span);
+        if (previous.span > 0 && stretch >= Math.max(MULTI_TOUCH_SLOP, travel)) {
+          this.multiTouchMode = MultiTouchMode.Zoom;
+        } else if (Math.abs(dy) >= MULTI_TOUCH_SLOP) {
+          this.multiTouchMode = MultiTouchMode.Scroll;
+        } else {
+          return;
+        }
+      }
+      this.tapValid = false;
+      this.lastTapMs = 0;
+    }
+    this.multiTouchFrame = next;
+    if (this.multiTouchMode === MultiTouchMode.Scroll) {
+      const wheel = Math.round(dy * WHEEL_FACTOR);
+      if (wheel !== 0) {
+        this.mouse((MOUSE_BUTTON_WHEEL << 3) | MOUSE_TYPE_WHEEL, 0, wheel);
+      }
+      return;
+    }
+    if (this.multiTouchMode === MultiTouchMode.Pan) {
+      this.viewX += dx;
+      this.viewY += dy;
+    } else if (previous.span > 0 && next.span > 0) {
+      const oldScale = this.viewScale;
+      const scale = Math.max(this.minimumScale, Math.min(MAX_ZOOM, oldScale * next.span / previous.span));
+      // Use window-space drift so scrolling and panning keep the same
+      // sensitivity when the video is magnified.
+      const originX = next.localX - this.videoW / 2 - dx / oldScale;
+      const originY = next.localY - this.videoH / 2 - dy / oldScale;
+      this.viewX += dx + (oldScale - scale) * originX;
+      this.viewY += dy + (oldScale - scale) * originY;
+      this.viewScale = scale;
+    }
+    this.clampPan();
+    this.pokeScrollbars();
   }
 
   // ------------------------------------------------------------------
@@ -966,14 +1024,17 @@ struct RemotePage {
         track.startY = t.y;
         this.touchTracks.push(track);
       }
+      this.multiTouchMode = MultiTouchMode.Pending;
+      this.multiTouchFrame = undefined;
       // A second/third finger joining while a one-finger pan already sent
       // moves invalidates the whole gesture as a tap (the user is dragging
       // or scrolling, not tapping).
       if (this.touchTracks.length >= 2 &&
-          (this.panDragging || this.vptrDragging)) {
+          (this.panDragging || this.vptrDragging || this.vptrRightHeld)) {
         this.tapValid = false;
         return;
       }
+      this.multiTouchFrame = this.readMultiTouchFrame(e);
       this.tapFingerCount = this.touchTracks.length;
       this.tapValid = this.touchTracks.length >= 2;
       // Midpoint of all down points: where a two-finger right-click lands,
@@ -1000,10 +1061,17 @@ struct RemotePage {
           }
         }
       }
+      this.updateMultiTouch(e);
       return;
     }
     if (e.type !== TouchType.Up && e.type !== TouchType.Cancel) {
       return;
+    }
+    this.multiTouchMode = MultiTouchMode.Pending;
+    this.multiTouchFrame = undefined;
+    if (e.type === TouchType.Cancel) {
+      this.touchTracks = [];
+      this.tapValid = false;
     }
     // Up / Cancel: invalidate when a lifted finger had moved, then forget it.
     for (const t of changed) {
@@ -2276,14 +2344,13 @@ struct RemotePage {
             .onAxisEvent((e: AxisEvent) => {
               this.handleAxisEvent(e);
             })
-            // Gestures bound to the video surface only. Exclusive group keeps
-            // long-press / pan / tap mutually exclusive; the two-finger
-            // pinch-zoom and pan run in parallel with them and with each other.
+            // Raw multi-touch handles zoom, scrolling and moving the viewport.
+            // These recognizers handle single-finger movement and long press.
             .gesture(
               GestureGroup(GestureMode.Exclusive,
                 LongPressGesture({ repeat: false, duration: LONG_PRESS_MS })
                   .onAction((e: GestureEvent) => {
-                    if (e.source === SourceType.Mouse) {
+                    if (e.source === SourceType.Mouse || this.touchTracks.length >= 2) {
                       return;
                     }
                     if (this.pointerMode) {
@@ -2313,7 +2380,7 @@ struct RemotePage {
                     // A multi-finger touch also drives the one-finger
                     // recognizers; park the remote cursor while two-finger
                     // zoom / scroll owns the gesture.
-                    if (this.touchTracks.length >= 2 || this.pinching) {
+                    if (this.touchTracks.length >= 2) {
                       return;
                     }
                     if (this.pointerMode) {
@@ -2341,7 +2408,7 @@ struct RemotePage {
                     // Parked while a multi-finger gesture is in flight; see
                     // onActionStart. Keep lastPtr fresh so a pinch that ends
                     // with one finger still down resumes without a jump.
-                    if (this.touchTracks.length >= 2 || this.pinching) {
+                    if (this.touchTracks.length >= 2) {
                       this.lastPtrX = this.fingerX(e);
                       this.lastPtrY = this.fingerY(e);
                       return;
@@ -2441,88 +2508,6 @@ struct RemotePage {
               this.mouseAt((MOUSE_BUTTON_LEFT << 3) | MOUSE_TYPE_DOWN, e.x, e.y);
               this.mouseAt((MOUSE_BUTTON_LEFT << 3) | MOUSE_TYPE_UP, e.x, e.y);
             })
-            .parallelGesture(
-              GestureGroup(GestureMode.Parallel,
-                PinchGesture({ fingers: 2 })
-                  .onActionStart((e: GestureEvent) => {
-                    this.pinchBase = this.viewScale;
-                    this.pinching = true;
-                    this.lastFocalX = this.focalX(e);
-                    this.lastFocalY = this.focalY(e);
-                  })
-                  .onActionUpdate((e: GestureEvent) => {
-                    let s = this.pinchBase * e.scale;
-                    if (s < this.minimumScale) {
-                      s = this.minimumScale;
-                    }
-                    if (s > MAX_ZOOM) {
-                      s = MAX_ZOOM;
-                    }
-                    // fingerList localX/Y live in the component's unscaled
-                    // space while viewX/Y are container vp, so the focal
-                    // delta carries a gain of viewScale. Zoom about the
-                    // focal and fold the gain in: a plain focal delta pans
-                    // at 1/viewScale, which locks the viewport when zoomed.
-                    const fx = this.focalX(e);
-                    const fy = this.focalY(e);
-                    this.viewX += this.viewScale * (fx - this.videoW / 2) -
-                      s * (this.lastFocalX - this.videoW / 2);
-                    this.viewY += this.viewScale * (fy - this.videoH / 2) -
-                      s * (this.lastFocalY - this.videoH / 2);
-                    this.viewScale = s;
-                    this.lastFocalX = fx;
-                    this.lastFocalY = fy;
-                    this.clampPan();
-                    this.pokeScrollbars();
-                  })
-                  .onActionEnd((_e: GestureEvent) => {
-                    this.pinching = false;
-                  })
-                  .onActionCancel(() => {
-                    this.pinching = false;
-                  }),
-                PanGesture({ fingers: 2, direction: PanDirection.All, distance: 5 })
-                  .onActionStart((e: GestureEvent) => {
-                    this.lastWheelOffsetX = e.offsetX;
-                    this.lastWheelOffsetY = e.offsetY;
-                  })
-                  .onActionUpdate((e: GestureEvent) => {
-                    if (this.viewScale > 1) {
-                      // Zoomed: while the pinch recognizer holds the touch it
-                      // zooms and pans via its focal point; only track the
-                      // offsets so a pan that starts after the pinch lifts
-                      // resumes smoothly. When the pinch has ended (e.g. one
-                      // finger lifted) this pan pans the viewport.
-                      if (this.pinching) {
-                        this.lastWheelOffsetX = e.offsetX;
-                        this.lastWheelOffsetY = e.offsetY;
-                      } else {
-                        const dx = e.offsetX - this.lastWheelOffsetX;
-                        const dy = e.offsetY - this.lastWheelOffsetY;
-                        this.lastWheelOffsetX = e.offsetX;
-                        this.lastWheelOffsetY = e.offsetY;
-                        this.viewX += dx;
-                        this.viewY += dy;
-                        this.clampPan();
-                        this.pokeScrollbars();
-                      }
-                      return;
-                    }
-                    // Fit view: two-finger drag scrolls the remote content.
-                    // Do not skip while pinching - zoom is clamped to 1 here,
-                    // so the pinch cannot act and the wheel is the right
-                    // response.
-                    const dy = e.offsetY - this.lastWheelOffsetY;
-                    this.lastWheelOffsetX = e.offsetX;
-                    this.lastWheelOffsetY = e.offsetY;
-                    if (dy !== 0) {
-                      // Natural scrolling: the content follows the fingers.
-                      this.mouse((MOUSE_BUTTON_WHEEL << 3) | MOUSE_TYPE_WHEEL, 0,
-                                 Math.round(dy * WHEEL_FACTOR));
-                    }
-                  })
-              )
-            )
             // Remote cursor: drawn in video-local vp (remote px * fit scale);
             // the wrapper's zoom transform scales it with the video. The
             // hotspot (hotx/hoty) is the pixel inside the shape that sits on

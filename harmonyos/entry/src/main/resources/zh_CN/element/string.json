@@ -565,7 +565,7 @@
     {"name": "perm_block_input", "value": "阻止输入"},
     {"name": "perm_privacy_mode", "value": "隐私模式"},
     {"name": "voice_call_no_answer", "value": "对方未响应，已取消呼叫"},
-    {"name": "gesture_hint", "value": "双指轻点=右键 · 三指轻点=快捷面板 · 长按=右键 · 点按后按住拖动=拖拽 · 双指缩放 · 双指拖动=滚动"},
+    {"name": "gesture_hint", "value": "双指轻点=右键 · 三指轻点=快捷面板 · 长按=右键 · 点按后按住拖动=拖拽 · 双指捏合=缩放 · 双指上下滑动=滚动 · 三指拖动=移动放大画面"},
     {
       "name": "share_perm_pwd_set",
       "value": "设置固定密码"

@@ -1222,16 +1222,17 @@ struct Index {
       .tabBar(this.tabItem($r('app.string.settings'), $r('sys.symbol.slider_horizontal_2_1')))
     }
     .barMode(BarMode.Fixed)
-    .barHeight(54)
+    .barHeight(48)
     .vertical(false)
     .barOverlap(true)
     .barFloatingStyle({
-      barSideMargin: 12,
-      barBottomMargin: 12,
+      barWidth: { smallBarWidth: 224, mediumBarWidth: 240, largeBarWidth: 256 },
+      barBottomMargin: 10,
       maskColor: $r('app.color.desk_tab_mask'),
+      maskHeight: 54,
       systemMaterial: this.tabMaterial,
     })
-    .safeAreaPadding({ bottom: 4 })
+    .margin({ bottom: 8 })
     .scrollable(false)
     .onChange((index: number) => {
       if (this.section === 1) {

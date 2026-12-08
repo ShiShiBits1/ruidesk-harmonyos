@@ -565,7 +565,7 @@
     {"name": "perm_block_input", "value": "Block input"},
     {"name": "perm_privacy_mode", "value": "Privacy mode"},
     {"name": "voice_call_no_answer", "value": "No answer, call cancelled"},
-    {"name": "gesture_hint", "value": "Two-finger tap = right click · Three-finger tap = quick actions · Long-press = right click · Tap then hold-drag = drag · Pinch = zoom · Two-finger drag = scroll"},
+    {"name": "gesture_hint", "value": "Two-finger tap = right click · Three-finger tap = quick actions · Long-press = right click · Tap then hold-drag = drag · Pinch = zoom · Two-finger swipe = scroll · Three-finger drag = pan zoomed view"},
     {
       "name": "share_perm_pwd_set",
       "value": "Set permanent password"
