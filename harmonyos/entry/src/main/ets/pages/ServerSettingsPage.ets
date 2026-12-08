@@ -212,6 +212,7 @@ struct ServerSettingsPage {
     .width('100%')
     .height('100%')
     .backgroundColor(GROUND)
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 
   @Builder
@@ -244,6 +245,7 @@ struct ServerSettingsPage {
         this.serverSettings()
       }
       .align(Alignment.Top)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .scrollBar(BarState.Auto)
       .width('100%')
       .layoutWeight(1)

@@ -644,20 +644,23 @@ struct Index {
         .fontSize(21)
         .fontFamily('monospace')
         .fontColor(INK)
+        .placeholderColor(MUTED)
         .backgroundColor($r('app.color.desk_field'))
         .border({ color: BORDER, width: 1, radius: 8 })
         .accessibilityText($r('app.string.remote_device_id'))
         .onChange((value: string) => { this.peerIdInput = value; })
         .onSubmit(() => { this.connect(SESSION_KIND_CONTROL); })
       if (!this.compact) {
-        this.primaryConnect(false)
+        this.connectionAction(this.connecting ? $r('app.string.connecting') : $r('app.string.remote_control'),
+          SESSION_KIND_CONTROL, true, true)
       }
       Row({ space: 12 }) {
         if (this.compact) {
-          this.primaryConnect(true)
+          this.connectionAction(this.connecting ? $r('app.string.connecting') : $r('app.string.remote_control'),
+            SESSION_KIND_CONTROL, true)
         }
-        this.secondaryAction($r('app.string.file_transfer'), SESSION_KIND_FILE_TRANSFER)
-        this.secondaryAction($r('app.string.view_camera'), SESSION_KIND_VIEW_CAMERA)
+        this.connectionAction($r('app.string.file_transfer'), SESSION_KIND_FILE_TRANSFER, false)
+        this.connectionAction($r('app.string.view_camera'), SESSION_KIND_VIEW_CAMERA, false)
       }
       .width('100%')
       Row() {
@@ -680,29 +683,35 @@ struct Index {
   }
 
   @Builder
-  primaryConnect(inRow: boolean) {
-    Button(this.connecting ? $r('app.string.connecting') : $r('app.string.remote_control'))
-      .width(inRow ? '32%' : '100%')
-      .layoutWeight(inRow ? 1 : 0)
-      .height(inRow ? 44 : 48)
-      .borderRadius(8)
-      .backgroundColor(ACCENT)
-      .fontColor('#FFFFFF')
-      .enabled(this.coreReady && !this.connecting && this.peerIdInput.trim().length > 0)
-      .onClick(() => { this.connect(SESSION_KIND_CONTROL); })
-  }
-
-  @Builder
-  secondaryAction(label: Resource, kind: number) {
-    Button(label, { type: ButtonType.Normal })
-      .layoutWeight(1)
-      .height(44)
-      .borderRadius(8)
-      .fontColor(INK)
-      .backgroundColor($r('app.color.desk_surface'))
-      .border({ width: 1, color: BORDER })
-      .enabled(this.coreReady && !this.connecting && this.peerIdInput.trim().length > 0)
-      .onClick(() => { this.connect(kind); })
+  connectionAction(label: Resource, kind: number, primary: boolean, fullWidth: boolean = false) {
+    Stack() {
+      if (this.coreReady && !this.connecting && this.peerIdInput.trim().length > 0) {
+        Button(label, { type: ButtonType.Normal })
+          .width('100%')
+          .height('100%')
+          .borderRadius(8)
+          .fontColor(primary ? Color.White : INK)
+          .backgroundColor(primary ? ACCENT : $r('app.color.desk_surface'))
+          .border({ width: primary ? 0 : 1, color: $r('app.color.desk_control_outline') })
+          .onClick(() => { this.connect(kind); })
+      } else {
+        Text(label)
+          .width('100%')
+          .height('100%')
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(MUTED)
+          .textAlign(TextAlign.Center)
+          .borderRadius(8)
+          .backgroundColor($r('app.color.desk_field'))
+          .border({ width: 1, color: $r('app.color.desk_control_outline') })
+          .accessibilityRole(AccessibilityRoleType.BUTTON)
+          .enabled(false)
+      }
+    }
+    .width(fullWidth ? '100%' : undefined)
+    .layoutWeight(fullWidth ? 0 : 1)
+    .height(fullWidth ? 48 : 44)
   }
 
   @Builder
@@ -895,7 +904,7 @@ struct Index {
       .padding({ right: 10 })
       .backgroundColor($r('app.color.desk_surface'))
     }
-    .swipeAction({ end: (): void => { this.deviceActions(device.id, canDelete); }, edgeEffect: SwipeEdgeEffect.None })
+    .swipeAction({ end: (): void => { this.deviceActions(device.id, canDelete); }, edgeEffect: SwipeEdgeEffect.Spring })
   }
 
   @Builder
@@ -1110,6 +1119,7 @@ struct Index {
     .width('100%')
     .height('100%')
     .contentEndOffset(76)
+    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     .scrollBar(BarState.Auto)
     .divider({ strokeWidth: this.deviceView === 'grid' ? 0 : 1, color: BORDER, startMargin: 20, endMargin: 20 })
     .backgroundColor($r('app.color.desk_surface'))
@@ -1123,10 +1133,10 @@ struct Index {
 
   private tabItem(label: Resource, icon: Resource): BottomTabBarStyle {
     const symbol: TabBarSymbol = {
-      normal: new SymbolGlyphModifier(icon).fontColor([$r('sys.color.font_secondary')]),
+      normal: new SymbolGlyphModifier(icon).fontColor([MUTED]),
       selected: new SymbolGlyphModifier(icon).fontColor([ACCENT_TEXT]),
     };
-    return BottomTabBarStyle.of(symbol, label);
+    return BottomTabBarStyle.of(symbol, label).labelStyle({ selectedColor: ACCENT_TEXT, unselectedColor: MUTED });
   }
 
   @Builder
@@ -1139,6 +1149,7 @@ struct Index {
       .padding({ left: 20, right: 20, top: this.compact ? 16 : 22, bottom: 76 })
     }
     .align(Alignment.Top)
+    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     .scrollBar(BarState.Auto)
     .width('100%')
     .height('100%')
@@ -1205,11 +1216,11 @@ struct Index {
     .barOverlap(true)
     .barFloatingStyle({
       barSideMargin: 12,
-      barBottomMargin: 24,
+      barBottomMargin: 12,
       maskColor: $r('app.color.desk_tab_mask'),
       systemMaterial: this.tabMaterial,
     })
-    .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.BOTTOM])
+    .safeAreaPadding({ bottom: 4 })
     .scrollable(false)
     .onChange((index: number) => {
       if (this.section === 1) {
@@ -1253,6 +1264,7 @@ struct Index {
     .width('100%')
     .height('100%')
     .backgroundColor(GROUND)
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     .bindSheet($$this.renameOpen, this.renameSheet(), {
       height: SheetSize.FIT_CONTENT,
       showClose: true,

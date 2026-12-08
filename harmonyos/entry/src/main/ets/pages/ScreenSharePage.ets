@@ -111,6 +111,7 @@ struct ScreenSharePage {
         .alignItems(HorizontalAlign.Start)
       }
       .align(Alignment.Top)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .width('100%')
       .height('100%')
     }
@@ -122,5 +123,6 @@ struct ScreenSharePage {
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.desk_surface'))
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 }

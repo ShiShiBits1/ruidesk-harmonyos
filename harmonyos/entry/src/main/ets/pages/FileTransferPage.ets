@@ -11,6 +11,10 @@ import { evStr, evNum, parseJsonObject, arrayOfRecords, routerParams, joinPath,
 
 const LOG_DOMAIN = 0x5253;
 const TAG = 'RustDeskFiles';
+const TRANSFER_UPLOAD = '#1B6C80';
+const TRANSFER_DOWNLOAD = '#246547';
+const TRANSFER_MUTED = '#595F62';
+const TRANSFER_ERROR = '#A72B30';
 
 class FileEntry {
   name: string = '';
@@ -286,12 +290,12 @@ struct FileTransferPage {
 
   private jobStateColor(j: JobItem): ResourceColor {
     if (j.err === 'cancel') {
-      return '#999999';
+      return TRANSFER_MUTED;
     }
     if (j.err === 'skipped') {
-      return '#FF9800';
+      return '#8B510A';
     }
-    return '#F44336';
+    return TRANSFER_ERROR;
   }
 
   private jobPercent(j: JobItem): number {
@@ -309,7 +313,7 @@ struct FileTransferPage {
         Text(j.isUpload ? '↑' : '↓')
           .fontSize(14)
           .fontWeight(FontWeight.Bold)
-          .fontColor(j.isUpload ? '#3A7BD5' : '#4CAF50')
+          .fontColor(j.isUpload ? TRANSFER_UPLOAD : TRANSFER_DOWNLOAD)
           .width(18)
           .textAlign(TextAlign.Center)
         Text(j.name)
@@ -321,7 +325,7 @@ struct FileTransferPage {
         if (!j.done) {
           Text($r('app.string.cancel_job'))
             .fontSize(12)
-            .fontColor('#F44336')
+            .fontColor(TRANSFER_ERROR)
             .padding({ left: 8, right: 2, top: 4, bottom: 4 })
             .onClick(() => {
               this.cancelJob(j);
@@ -332,7 +336,7 @@ struct FileTransferPage {
       if (j.total > 0) {
         Row({ space: 6 }) {
           Progress({ value: this.jobPercent(j), total: 100, type: ProgressType.Linear })
-            .color(j.isUpload ? '#3A7BD5' : '#4CAF50')
+            .color(j.isUpload ? TRANSFER_UPLOAD : TRANSFER_DOWNLOAD)
             .style({ strokeWidth: 4 })
             .layoutWeight(1)
           Text(`${this.jobPercent(j)}%`)
@@ -348,13 +352,13 @@ struct FileTransferPage {
           if (j.err.length > 0) {
             Text(this.jobStateText(j)).fontSize(11).fontColor(this.jobStateColor(j))
           } else {
-            Text($r('app.string.transfer_state_finished')).fontSize(11).fontColor('#4CAF50')
+            Text($r('app.string.transfer_state_finished')).fontSize(11).fontColor(TRANSFER_DOWNLOAD)
           }
         } else {
           if (j.speed > 0) {
-            Text($r('app.string.transfer_state_transferring')).fontSize(11).fontColor('#3A7BD5')
+            Text($r('app.string.transfer_state_transferring')).fontSize(11).fontColor(TRANSFER_UPLOAD)
           } else {
-            Text($r('app.string.transfer_state_waiting')).fontSize(11).fontColor('#999999')
+            Text($r('app.string.transfer_state_waiting')).fontSize(11).fontColor(TRANSFER_MUTED)
           }
         }
         if (j.total === 0) {
@@ -368,7 +372,7 @@ struct FileTransferPage {
         Text(j.total > 0 ? `${formatBytes(j.finished)} / ${formatBytes(j.total)}`
                          : formatBytes(j.finished))
           .fontSize(11)
-          .fontColor('#999999')
+          .fontColor(TRANSFER_MUTED)
       }
       .width('100%')
     }
@@ -632,17 +636,17 @@ struct FileTransferPage {
     Row({ space: 6 }) {
       SymbolGlyph(e.isDir ? $r('sys.symbol.folder') : $r('sys.symbol.doc'))
         .fontSize(14)
-        .fontColor(['#3A7BD5'])
+        .fontColor([TRANSFER_UPLOAD])
       Text(e.name)
         .fontSize(13)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
       if (!e.isDir) {
-        Text(formatBytes(e.size)).fontSize(11).fontColor('#999999')
+        Text(formatBytes(e.size)).fontSize(11).fontColor(TRANSFER_MUTED)
       }
       if (e.isDir) {
-        Text($r('app.string.open')).fontSize(12).fontColor('#3A7BD5')
+        Text($r('app.string.open')).fontSize(12).fontColor(TRANSFER_UPLOAD)
           .onClick(() => {
             onOpen();
           })
@@ -655,6 +659,31 @@ struct FileTransferPage {
     .onClick(() => {
       onSelect();
     })
+  }
+
+  @Builder
+  transferDirection(upload: boolean) {
+    Column({ space: 4 }) {
+      Button(upload ? '↑' : '↓', { type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL })
+        .width(44)
+        .height(44)
+        .fontSize(20)
+        .fontColor((upload ? this.localHasSel : this.remoteHasSel) ? Color.White : TRANSFER_MUTED)
+        .backgroundColor((upload ? this.localHasSel : this.remoteHasSel) ?
+          (upload ? TRANSFER_UPLOAD : TRANSFER_DOWNLOAD) : '#E6E8EA')
+        .accessibilityText(upload ? $r('app.string.upload_to_remote') : $r('app.string.download_to_local'))
+        .onClick(() => {
+          if (upload) {
+            this.upload();
+          } else {
+            this.download();
+          }
+        })
+      Text(upload ? $r('app.string.upload_to_remote') : $r('app.string.download_to_local'))
+        .fontSize(12)
+        .fontColor(TRANSFER_MUTED)
+        .textAlign(TextAlign.Center)
+    }
   }
 
   build() {
@@ -714,8 +743,9 @@ struct FileTransferPage {
             }
             .width('100%')
             .layoutWeight(1)
+            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
             if (this.localEntries.length === 0) {
-              Text($r('app.string.empty_dir')).fontSize(12).fontColor('#999999')
+              Text($r('app.string.empty_dir')).fontSize(12).fontColor(TRANSFER_MUTED)
                 .margin({ top: 20 })
             }
           }
@@ -725,38 +755,12 @@ struct FileTransferPage {
           .borderRadius(8)
           .padding(4)
 
-          // ---- transfer actions (Sunlogin-style middle column) ----
+          // Transfer actions retain their file-selection prompts.
           Column({ space: 16 }) {
-            Column({ space: 2 }) {
-              Button('↑', { buttonStyle: ButtonStyleMode.NORMAL })
-                .type(ButtonType.Circle)
-                .width(44)
-                .height(44)
-                .fontSize(20)
-                .fontColor(Color.White)
-                .backgroundColor('#3A7BD5')
-                .onClick(() => {
-                  this.upload();
-                })
-              Text($r('app.string.upload_to_remote')).fontSize(10).fontColor('#666666')
-            }
-            .opacity(this.localHasSel ? 1 : 0.4)
-            Column({ space: 2 }) {
-              Button('↓', { buttonStyle: ButtonStyleMode.NORMAL })
-                .type(ButtonType.Circle)
-                .width(44)
-                .height(44)
-                .fontSize(20)
-                .fontColor(Color.White)
-                .backgroundColor('#4CAF50')
-                .onClick(() => {
-                  this.download();
-                })
-              Text($r('app.string.download_to_local')).fontSize(10).fontColor('#666666')
-            }
-            .opacity(this.remoteHasSel ? 1 : 0.4)
+            this.transferDirection(true)
+            this.transferDirection(false)
           }
-          .width(52)
+          .width(66)
           .height('100%')
           .justifyContent(FlexAlign.Center)
 
@@ -781,8 +785,9 @@ struct FileTransferPage {
             }
             .width('100%')
             .layoutWeight(1)
+            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
             if (this.remoteEntries.length === 0) {
-              Text($r('app.string.empty_dir')).fontSize(12).fontColor('#999999')
+              Text($r('app.string.empty_dir')).fontSize(12).fontColor(TRANSFER_MUTED)
                 .margin({ top: 20 })
             }
           }
@@ -808,7 +813,7 @@ struct FileTransferPage {
               Blank()
               Text($r('app.string.transfer_clear'))
                 .fontSize(12)
-                .fontColor('#3A7BD5')
+                .fontColor(TRANSFER_UPLOAD)
                 .padding({ left: 8, right: 4, top: 4, bottom: 4 })
                 .onClick(() => {
                   this.clearFinishedJobs();
@@ -826,6 +831,7 @@ struct FileTransferPage {
             }
             .width('100%')
             .layoutWeight(1)
+            .edgeEffect(EdgeEffect.Spring)
             .scrollBar(BarState.Auto)
           }
           .width('100%')
@@ -996,5 +1002,7 @@ struct FileTransferPage {
     }
     .width('100%')
     .height('100%')
+    .backgroundColor(Color.White)
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 }

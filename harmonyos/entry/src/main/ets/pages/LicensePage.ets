@@ -40,7 +40,8 @@ struct LicensePage {
           .copyOption(CopyOptions.LocalDevice)
           .width('100%')
           .padding({ left: 16, right: 16, bottom: 20 })
-      }.width('100%').layoutWeight(1).align(Alignment.Top)
+      }.width('100%').layoutWeight(1).align(Alignment.Top).edgeEffect(EdgeEffect.Spring)
     }.width('100%').height('100%').backgroundColor($r('app.color.desk_surface'))
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 }

@@ -15,7 +15,7 @@ const MUTED = $r('app.color.desk_muted');
 const ACCENT = $r('app.color.desk_accent');
 const BORDER = $r('app.color.desk_border');
 const UPSTREAM = 'https://github.com/rustdesk/rustdesk';
-const CORE_SOURCE = 'https://github.com/ShiShiBits1/ruidesk-harmonyos/tree/v0.2.15';
+const CORE_SOURCE = 'https://github.com/ShiShiBits1/ruidesk-harmonyos/tree/v0.2.16';
 
 class Choice {
   readonly key: string;
@@ -503,6 +503,7 @@ export struct SettingsPanel {
       .padding({ left: this.wide ? 20 : 12, right: 12, top: this.wide ? 14 : 12, bottom: 76 })
     }
     .align(Alignment.Top)
+    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     .scrollBar(BarState.Auto)
     .layoutWeight(1)
   }
@@ -523,6 +524,7 @@ export struct SettingsPanel {
           .width(142)
           .height('100%')
           .align(Alignment.Top)
+          .edgeEffect(EdgeEffect.Spring)
           .scrollBar(BarState.Off)
           this.settingsContent()
         }

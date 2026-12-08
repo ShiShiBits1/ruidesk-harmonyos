@@ -49,6 +49,10 @@
       "value": "#E8EAEC"
     },
     {
+      "name": "desk_control_outline",
+      "value": "#748588"
+    },
+    {
       "name": "desk_warning",
       "value": "#92400E"
     },

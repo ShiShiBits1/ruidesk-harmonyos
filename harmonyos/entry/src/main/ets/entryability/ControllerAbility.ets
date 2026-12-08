@@ -1,6 +1,6 @@
 import { UIAbility } from '@kit.AbilityKit';
 import { KeyboardAvoidMode, uiMaterial, window } from '@kit.ArkUI';
-import { BusinessError, deviceInfo, pasteboard } from '@kit.BasicServicesKit';
+import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { ffiGetOption, ffiInit, ffiSetCallbacks } from '../ohos_ffi';
@@ -13,21 +13,6 @@ const LOG_DOMAIN = 0x5253;
 const TAG = 'DeskLinkAbility';
 
 export default class ControllerAbility extends UIAbility {
-  private landscape: boolean = false;
-  private mainWindow: window.Window | undefined = undefined;
-
-  private readonly onResize = (size: window.Size): void => {
-    const landscape = size.width > size.height;
-    if (this.mainWindow === undefined || deviceInfo.deviceType === '2in1' || landscape === this.landscape) {
-      return;
-    }
-    this.landscape = landscape;
-    this.mainWindow.setWindowSystemBarEnable(landscape ? [] : ['status', 'navigation'])
-      .catch((error: BusinessError) => {
-        hilog.warn(LOG_DOMAIN, TAG, 'update system bars: %{public}d', error.code);
-      });
-  };
-
   private readonly writeClipboard = (text: string): void => {
     if (!sessionPreferenceEnabled(OPT_CLIPBOARD_SYNC)) {
       return;
@@ -54,7 +39,6 @@ export default class ControllerAbility extends UIAbility {
         return;
       }
       const mainWindow = stage.getMainWindowSync();
-      this.mainWindow = mainWindow;
       try {
         hilog.info(LOG_DOMAIN, TAG, 'immersive material: state=%{public}d supported=%{public}s level=%{public}d',
           uiMaterial.getMaterialInfo().state, uiMaterial.isImmersiveMaterialSupported().toString(),
@@ -66,16 +50,10 @@ export default class ControllerAbility extends UIAbility {
         this.restoreAppearance();
       }
       mainWindow.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
-      mainWindow.on('windowSizeChange', this.onResize);
-      const rect = mainWindow.getWindowProperties().windowRect;
-      this.onResize({ width: rect.width, height: rect.height });
     });
   }
 
   onWindowStageDestroy(): void {
-    this.mainWindow?.off('windowSizeChange', this.onResize);
-    this.mainWindow = undefined;
-    this.landscape = false;
     globalEvents.unsubscribeClipboard(this.writeClipboard);
     screenShareSession.detach();
   }
