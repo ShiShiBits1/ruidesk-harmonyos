@@ -697,20 +697,35 @@ struct FileTransferPage {
     Stack() {
       Column() {
         Row({ space: 8 }) {
+          Button({ type: ButtonType.Circle }) {
+            SymbolGlyph($r('sys.symbol.chevron_left'))
+              .fontSize(24)
+              .fontColor([TRANSFER_INK])
+              .accessibilityLevel('no')
+          }
+          .width(48)
+          .height(48)
+          .backgroundColor($r('app.color.desk_soft'))
+          .accessibilityText($r('app.string.back'))
+          .onClick(() => router.back())
           Text($r('app.string.file_transfer')).fontSize(16).fontWeight(FontWeight.Medium).fontColor(TRANSFER_INK)
           if (this.peerId.length > 0) {
-            Text(`- ${this.peerId}`).fontSize(14).fontColor(TRANSFER_MUTED)
+            Text(`- ${this.peerId}`)
+              .fontSize(14)
+              .fontColor(TRANSFER_MUTED)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
           }
         }
         .width('100%')
-        .padding(10)
+        .padding({ left: 8, right: 12, top: 2, bottom: 2 })
 
         if (this.sessionStartFailed) {
           Text($r('app.string.create_session_failed'))
             .fontSize(14)
             .fontColor(TRANSFER_ERROR)
             .padding(16)
-          Button($r('app.string.back_home')).onClick(() => { router.back(); })
         }
 
         Row({ space: 6 }) {
