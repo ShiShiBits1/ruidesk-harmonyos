@@ -60,6 +60,7 @@ struct Index {
   @State peerIdInput: string = '';
   @State connecting: boolean = false;
   @StorageProp('rustdeskCoreReady') coreReady: boolean = false;
+  @StorageProp('deskInForeground') @Watch('updatePresencePolling') private inForeground: boolean = true;
   @StorageProp('screenShareState') share: ScreenShareState = new ScreenShareState();
   @State recent: RecentEntry[] = [];
   @State favorites: string[] = [];
@@ -89,6 +90,7 @@ struct Index {
   @State statusCheckedAt: number = 0;
   private presenceProbe: RendezvousProbe | undefined = undefined;
   private presenceTimer: number = -1;
+  private pageVisible: boolean = false;
   private presenceScope: string = '';
   private statusDeviceStart: number = 0;
   private recentStore: preferences.Preferences | undefined = undefined;
@@ -432,7 +434,7 @@ struct Index {
   }
 
   private async refreshPresence(): Promise<void> {
-    if (this.presenceTimer < 0 || this.section === 2 || !this.coreReady) {
+    if (!this.inForeground || !this.pageVisible || this.presenceTimer < 0 || this.section === 2 || !this.coreReady) {
       return;
     }
     this.statusCheckedAt = Date.now();
@@ -594,9 +596,11 @@ struct Index {
     });
   }
 
-  onPageShow(): void {
-    // Reset when returning from a session page.
-    this.connecting = false;
+  private updatePresencePolling(): void {
+    if (!this.pageVisible || !this.inForeground) {
+      this.stopPresencePolling();
+      return;
+    }
     if (this.presenceTimer < 0) {
       this.serverCondition = ServerCondition.Checking;
       this.onlinePeers = new Map<string, boolean>();
@@ -605,7 +609,14 @@ struct Index {
     this.refreshPresence();
   }
 
+  onPageShow(): void {
+    this.connecting = false;
+    this.pageVisible = true;
+    this.updatePresencePolling();
+  }
+
   onPageHide(): void {
+    this.pageVisible = false;
     this.stopPresencePolling();
   }
 

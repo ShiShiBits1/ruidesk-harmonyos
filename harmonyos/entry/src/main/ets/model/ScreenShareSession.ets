@@ -6,7 +6,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { globalEvents, RdeskEvent } from '../model/RdeskEvents';
 import { evBool, evNum, evStr, parseJsonArray } from '../model/Utils';
-import { ffiCaptureStart, ffiCaptureStop, ffiGetClients, ffiGetOption, ffiGetServerId,
+import { ffiCaptureSetMaxFps, ffiCaptureStart, ffiCaptureStop, ffiGetClients, ffiGetOption, ffiGetServerId,
   ffiInputInjectionStatus, ffiRequestInputInjection, ffiServerAuthorize, ffiServerCloseConnection,
   ffiServerStart, ffiServerStartService, ffiServerStopService, ffiServerSwitchPermission, ffiSetOption } from '../ohos_ffi';
 
@@ -18,6 +18,9 @@ const INPUT_AUTHORIZING = 1;
 const INPUT_AUTHORIZED = 2;
 const INPUT_REQUEST_IN_PROGRESS = 3900005;
 const INPUT_ALREADY_AUTHORIZED = 3900007;
+const IDLE_CAPTURE_FPS = 4;
+const BACKGROUND_CAPTURE_FPS = 8;
+const FOREGROUND_CAPTURE_FPS = 30;
 const DISABLED_BY_DEFAULT = ['enable-keyboard', 'enable-clipboard', 'enable-file-transfer', 'enable-camera',
   'enable-terminal', 'enable-tunnel', 'enable-remote-restart', 'enable-audio'];
 
@@ -46,6 +49,8 @@ class ScreenShareSession {
   private attempt: number = 0;
   private backgroundRunning: boolean = false;
   private captureRequested: boolean = false;
+  private foreground: boolean = true;
+  private captureFps: number = 0;
   private captureRotation: number = -1;
   private captureFollowsRotation: boolean = false;
   private pendingRotation: number = -1;
@@ -105,6 +110,22 @@ class ScreenShareSession {
     }
     this.stop();
     this.context = undefined;
+  }
+
+  setForeground(foreground: boolean): void {
+    this.foreground = foreground;
+    this.updateCaptureFps();
+  }
+
+  private updateCaptureFps(): void {
+    if (!this.state.sharing || this.state.rotatingCapture) {
+      return;
+    }
+    const hasViewer = this.state.viewers.some((viewer: Viewer) => viewer.approved);
+    const fps = hasViewer ? (this.foreground ? FOREGROUND_CAPTURE_FPS : BACKGROUND_CAPTURE_FPS) : IDLE_CAPTURE_FPS;
+    if (fps !== this.captureFps && ffiCaptureSetMaxFps(fps) === 0) {
+      this.captureFps = fps;
+    }
   }
 
   private publish(): void {
@@ -169,6 +190,7 @@ class ScreenShareSession {
     const width = screen.width;
     const height = screen.height;
     this.captureRotation = screen.rotation;
+    this.captureFps = 0;
     this.captureRequested = true;
     if (SYSTEM_DEVICE_CONTROL || width < 64 || height < 16) {
       return ffiCaptureStart(width, height);
@@ -246,6 +268,7 @@ class ScreenShareSession {
     if (this.state.rotatingCapture) {
       this.state.rotatingCapture = false;
       this.state.status = $r('app.string.share_confirm_each');
+      this.updateCaptureFps();
       this.publish();
       return;
     }
@@ -282,6 +305,7 @@ class ScreenShareSession {
       viewers.push(viewer);
     }
     this.state.viewers = viewers;
+    this.updateCaptureFps();
     this.state.controlledViewers = this.state.controlledViewers.filter((id: number) =>
       viewers.some((viewer: Viewer) => viewer.id === id && viewer.approved));
     this.publish();

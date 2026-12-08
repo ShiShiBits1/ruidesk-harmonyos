@@ -76,6 +76,7 @@ export const serverSwitchPermission: (id: number, name: string, enabled: boolean
 export const serverSendChat: (id: number, text: string) => number;
 export const serverPushClipboard: (text: string, html: string) => number;
 export const captureStart: (width: number, height: number) => number;
+export const captureSetMaxFps: (fps: number) => number;
 export const captureStop: () => number;
 export const captureMic: (enable: boolean) => number;
 export const captureRunning: () => number;

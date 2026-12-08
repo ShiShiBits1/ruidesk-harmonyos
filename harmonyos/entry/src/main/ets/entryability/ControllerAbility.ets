@@ -53,6 +53,16 @@ export default class ControllerAbility extends UIAbility {
     });
   }
 
+  onForeground(): void {
+    AppStorage.setOrCreate('deskInForeground', true);
+    screenShareSession.setForeground(true);
+  }
+
+  onBackground(): void {
+    AppStorage.setOrCreate('deskInForeground', false);
+    screenShareSession.setForeground(false);
+  }
+
   onWindowStageDestroy(): void {
     globalEvents.unsubscribeClipboard(this.writeClipboard);
     screenShareSession.detach();

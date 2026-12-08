@@ -1558,6 +1558,15 @@ pub extern "C" fn ohos_capture_start(width: c_int, height: c_int) -> c_int {
 }
 
 #[no_mangle]
+pub extern "C" fn ohos_capture_set_max_fps(fps: c_int) -> c_int {
+    if scrap::ohos::screencap::set_max_fps(fps) {
+        0
+    } else {
+        -1
+    }
+}
+
+#[no_mangle]
 pub extern "C" fn ohos_capture_stop() -> c_int {
     scrap::ohos::screencap::stop();
     push_event("server_capture_state", &[("state", "2")]);

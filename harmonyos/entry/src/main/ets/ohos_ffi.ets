@@ -572,6 +572,15 @@ export function ffiCaptureStart(width: number, height: number): number {
   }
 }
 
+export function ffiCaptureSetMaxFps(fps: number): number {
+  try {
+    return native.captureSetMaxFps(fps);
+  } catch (e) {
+    logFail('captureSetMaxFps', e as Object);
+    return -1;
+  }
+}
+
 export function ffiCaptureStop(): number {
   try {
     return native.captureStop();

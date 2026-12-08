@@ -27,8 +27,9 @@
 use super::ffi;
 use lazy_static::lazy_static;
 use std::os::raw::{c_char, c_int, c_void};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 pub type OH_AVScreenCapture = c_void;
 pub type OH_AudioCaptureSourceType = c_int;
@@ -295,6 +296,10 @@ extern "C" {
     ) -> c_int;
     fn OH_AVScreenCapture_StartScreenCapture(capture: *mut OH_AVScreenCapture) -> c_int;
     fn OH_AVScreenCapture_StopScreenCapture(capture: *mut OH_AVScreenCapture) -> c_int;
+    fn OH_AVScreenCapture_SetMaxVideoFrameRate(
+        capture: *mut OH_AVScreenCapture,
+        fps: c_int,
+    ) -> c_int;
     fn OH_AVScreenCapture_SetCallback(
         capture: *mut OH_AVScreenCapture,
         callback: OH_AVScreenCaptureCallback,
@@ -501,6 +506,8 @@ pub fn start(width: i32, height: i32) -> Result<(), String> {
         });
     }
     drop(guard);
+    REQUESTED_MAX_FPS.store(0, Ordering::Relaxed);
+    SOFTWARE_MAX_FPS.store(0, Ordering::Relaxed);
     RUNNING.store(true, Ordering::SeqCst);
     MIC_ENABLED.store(false, Ordering::SeqCst);
     VIDEO_READY.store(false, Ordering::SeqCst);
@@ -551,6 +558,32 @@ pub fn stop() {
 
 pub fn is_running() -> bool {
     RUNNING.load(Ordering::SeqCst)
+}
+
+static REQUESTED_MAX_FPS: AtomicI32 = AtomicI32::new(0);
+static SOFTWARE_MAX_FPS: AtomicI32 = AtomicI32::new(0);
+static LAST_VIDEO_COPY: Mutex<Option<Instant>> = Mutex::new(None);
+
+pub fn set_max_fps(fps: c_int) -> bool {
+    if !(1..=60).contains(&fps) || !is_running() {
+        return false;
+    }
+    REQUESTED_MAX_FPS.store(fps, Ordering::Relaxed);
+    true
+}
+
+fn should_copy_video_frame() -> bool {
+    let fps = SOFTWARE_MAX_FPS.load(Ordering::Relaxed);
+    if fps == 0 {
+        return true;
+    }
+    let mut last = LAST_VIDEO_COPY.lock().unwrap();
+    let now = Instant::now();
+    if last.is_some_and(|last| now.duration_since(last) < Duration::from_secs(1) / fps as u32) {
+        return false;
+    }
+    *last = Some(now);
+    true
 }
 
 /// Toggle microphone collection on the live capture (voice call in/out).
@@ -615,8 +648,21 @@ fn pump_loop() {
     let mut video_frames: u64 = 0;
     let mut audio_frames: u64 = 0;
     let mut acquire_fails: u32 = 0;
+    let mut current_fps = 0;
     unsafe {
         while RUNNING.load(Ordering::SeqCst) {
+            let fps = REQUESTED_MAX_FPS.load(Ordering::Relaxed);
+            if fps != current_fps {
+                let result = OH_AVScreenCapture_SetMaxVideoFrameRate(capture, fps);
+                if result == AV_SCREEN_CAPTURE_ERR_OK {
+                    SOFTWARE_MAX_FPS.store(0, Ordering::Relaxed);
+                } else {
+                    log::warn!("avscreen SetMaxVideoFrameRate({fps}) failed: {result}");
+                    *LAST_VIDEO_COPY.lock().unwrap() = None;
+                    SOFTWARE_MAX_FPS.store(fps, Ordering::Relaxed);
+                }
+                current_fps = fps;
+            }
             let mic = MIC_ENABLED.load(Ordering::SeqCst);
             if AUDIO_INNER_READY.swap(false, Ordering::SeqCst) {
                 pump_audio(capture, OH_ALL_PLAYBACK, false, &mut audio_frames);
@@ -648,7 +694,10 @@ fn pump_loop() {
             let mut cfg = OH_NativeBuffer_Config::default();
             OH_NativeBuffer_GetConfig(nb, &mut cfg);
             let mut vir: *mut c_void = std::ptr::null_mut();
-            if OH_NativeBuffer_Map(nb, &mut vir) == 0 && !vir.is_null() {
+            if should_copy_video_frame()
+                && OH_NativeBuffer_Map(nb, &mut vir) == 0
+                && !vir.is_null()
+            {
                 let (w, h, stride) = (cfg.width, cfg.height, cfg.stride);
                 if w > 0 && h > 0 && stride > 0 {
                     video_frames += 1;
@@ -746,9 +795,14 @@ unsafe extern "C" fn on_buffer_available(
     if buffer.is_null() {
         return;
     }
-    if buffer_type == OH_SCREEN_CAPTURE_BUFFERTYPE_VIDEO && follows_rotation() {
-        copy_rotating_video_buffer(capture, buffer);
-        return;
+    if buffer_type == OH_SCREEN_CAPTURE_BUFFERTYPE_VIDEO {
+        if !should_copy_video_frame() {
+            return;
+        }
+        if follows_rotation() {
+            copy_rotating_video_buffer(capture, buffer);
+            return;
+        }
     }
     let addr = OH_AVBuffer_GetAddr(buffer);
     if addr.is_null() {

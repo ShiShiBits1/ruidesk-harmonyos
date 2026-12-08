@@ -124,6 +124,7 @@ typedef int32_t (*fn_ohos_server_switch_permission_t)(int32_t id, const char* na
 typedef int32_t (*fn_ohos_server_send_chat_t)(int32_t id, const char* text);
 typedef int32_t (*fn_ohos_server_push_clipboard_t)(const char* text, const char* html);
 typedef int32_t (*fn_ohos_capture_start_t)(int32_t width, int32_t height);
+typedef int32_t (*fn_ohos_capture_set_max_fps_t)(int32_t fps);
 typedef int32_t (*fn_ohos_capture_stop_t)(void);
 typedef int32_t (*fn_ohos_capture_mic_t)(int32_t enable);
 typedef int32_t (*fn_ohos_capture_running_t)(void);
@@ -1649,6 +1650,22 @@ static napi_value NapiCaptureStart(napi_env env, napi_callback_info info) {
     return MakeInt32(env, reinterpret_cast<fn_ohos_capture_start_t>(fn)(width, height));
 }
 
+static napi_value NapiCaptureSetMaxFps(napi_env env, napi_callback_info info) {
+    CallArgs args;
+    if (!GetCallArgs(env, info, 1, &args)) {
+        return nullptr;
+    }
+    int32_t fps = 0;
+    if (!GetArgInt32(env, args.argv[0], &fps)) {
+        return ThrowErr(env, "captureSetMaxFps: expected a frame rate");
+    }
+    void* fn = RequireFn(env, "ohos_capture_set_max_fps");
+    if (fn == nullptr) {
+        return nullptr;
+    }
+    return MakeInt32(env, reinterpret_cast<fn_ohos_capture_set_max_fps_t>(fn)(fps));
+}
+
 static napi_value NapiCaptureStop(napi_env env, napi_callback_info info) {
     (void)info;
     void* fn = RequireFn(env, "ohos_capture_stop");
@@ -1749,6 +1766,7 @@ static napi_value EntryInit(napi_env env, napi_value exports) {
         {"serverSendChat", NapiServerSendChat},
         {"serverPushClipboard", NapiServerPushClipboard},
         {"captureStart", NapiCaptureStart},
+        {"captureSetMaxFps", NapiCaptureSetMaxFps},
         {"captureStop", NapiCaptureStop},
         {"captureMic", NapiCaptureMic},
         {"captureRunning", NapiCaptureRunning},

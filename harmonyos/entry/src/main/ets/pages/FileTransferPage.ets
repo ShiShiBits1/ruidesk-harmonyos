@@ -11,10 +11,13 @@ import { evStr, evNum, parseJsonObject, arrayOfRecords, routerParams, joinPath,
 
 const LOG_DOMAIN = 0x5253;
 const TAG = 'RustDeskFiles';
-const TRANSFER_UPLOAD = '#1B6C80';
-const TRANSFER_DOWNLOAD = '#246547';
-const TRANSFER_MUTED = '#595F62';
-const TRANSFER_ERROR = '#A72B30';
+const TRANSFER_UPLOAD = $r('app.color.desk_accent');
+const TRANSFER_DOWNLOAD = $r('app.color.desk_success');
+const TRANSFER_MUTED = $r('app.color.desk_muted');
+const TRANSFER_ERROR = $r('app.color.desk_danger');
+const TRANSFER_INK = $r('app.color.desk_ink');
+const UPLOAD_FILL = '#1B6C80';
+const DOWNLOAD_FILL = '#246547';
 
 class FileEntry {
   name: string = '';
@@ -293,7 +296,7 @@ struct FileTransferPage {
       return TRANSFER_MUTED;
     }
     if (j.err === 'skipped') {
-      return '#8B510A';
+      return $r('app.color.desk_warning');
     }
     return TRANSFER_ERROR;
   }
@@ -318,7 +321,7 @@ struct FileTransferPage {
           .textAlign(TextAlign.Center)
         Text(j.name)
           .fontSize(13)
-          .fontColor('#333333')
+          .fontColor(TRANSFER_INK)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .layoutWeight(1)
@@ -341,7 +344,7 @@ struct FileTransferPage {
             .layoutWeight(1)
           Text(`${this.jobPercent(j)}%`)
             .fontSize(11)
-            .fontColor('#666666')
+            .fontColor(TRANSFER_MUTED)
             .width(36)
             .textAlign(TextAlign.End)
         }
@@ -362,12 +365,12 @@ struct FileTransferPage {
           }
         }
         if (j.total === 0) {
-          Text($r('app.string.file_num')).fontSize(11).fontColor('#666666')
-          Text(`${j.fileNum}`).fontSize(11).fontColor('#666666')
+          Text($r('app.string.file_num')).fontSize(11).fontColor(TRANSFER_MUTED)
+          Text(`${j.fileNum}`).fontSize(11).fontColor(TRANSFER_MUTED)
         }
         Blank()
         if (!j.done && j.speed > 0) {
-          Text(`${formatBytes(j.speed)}/s`).fontSize(11).fontColor('#666666')
+          Text(`${formatBytes(j.speed)}/s`).fontSize(11).fontColor(TRANSFER_MUTED)
         }
         Text(j.total > 0 ? `${formatBytes(j.finished)} / ${formatBytes(j.total)}`
                          : formatBytes(j.finished))
@@ -379,7 +382,7 @@ struct FileTransferPage {
     .width('100%')
     .padding(8)
     .borderRadius(8)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor($r('app.color.desk_surface'))
   }
 
   // ------------------------------------------------------------------
@@ -604,19 +607,23 @@ struct FileTransferPage {
   @Builder
   PanelHeader(label: ResourceStr, dir: string, onUp: () => void, onRefresh: () => void) {
     Column({ space: 4 }) {
-      Text(label).fontSize(14).fontWeight(FontWeight.Medium)
+      Text(label).fontSize(14).fontWeight(FontWeight.Medium).fontColor(TRANSFER_INK)
       Text(dir.length > 0 ? dir : '/')
         .fontSize(11)
-        .fontColor('#666666')
+        .fontColor(TRANSFER_MUTED)
         .maxLines(2)
       Row({ space: 6 }) {
         Button($r('app.string.parent_dir'), { buttonStyle: ButtonStyleMode.NORMAL })
+          .fontColor(TRANSFER_UPLOAD)
+          .backgroundColor($r('app.color.desk_soft'))
           .height(28)
           .fontSize(12)
           .onClick(() => {
             onUp();
           })
         Button($r('app.string.refresh'), { buttonStyle: ButtonStyleMode.NORMAL })
+          .fontColor(TRANSFER_UPLOAD)
+          .backgroundColor($r('app.color.desk_soft'))
           .height(28)
           .fontSize(12)
           .onClick(() => {
@@ -639,6 +646,7 @@ struct FileTransferPage {
         .fontColor([TRANSFER_UPLOAD])
       Text(e.name)
         .fontSize(13)
+        .fontColor(TRANSFER_INK)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
@@ -655,7 +663,7 @@ struct FileTransferPage {
     .width('100%')
     .padding({ left: 8, right: 8, top: 8, bottom: 8 })
     .borderRadius(6)
-    .backgroundColor(selected ? '#D6E4FF' : Color.Transparent)
+    .backgroundColor(selected ? $r('app.color.desk_selected') : Color.Transparent)
     .onClick(() => {
       onSelect();
     })
@@ -670,7 +678,7 @@ struct FileTransferPage {
         .fontSize(20)
         .fontColor((upload ? this.localHasSel : this.remoteHasSel) ? Color.White : TRANSFER_MUTED)
         .backgroundColor((upload ? this.localHasSel : this.remoteHasSel) ?
-          (upload ? TRANSFER_UPLOAD : TRANSFER_DOWNLOAD) : '#E6E8EA')
+          (upload ? UPLOAD_FILL : DOWNLOAD_FILL) : $r('app.color.desk_soft'))
         .accessibilityText(upload ? $r('app.string.upload_to_remote') : $r('app.string.download_to_local'))
         .onClick(() => {
           if (upload) {
@@ -690,9 +698,9 @@ struct FileTransferPage {
     Stack() {
       Column() {
         Row({ space: 8 }) {
-          Text($r('app.string.file_transfer')).fontSize(16).fontWeight(FontWeight.Medium)
+          Text($r('app.string.file_transfer')).fontSize(16).fontWeight(FontWeight.Medium).fontColor(TRANSFER_INK)
           if (this.peerId.length > 0) {
-            Text(`- ${this.peerId}`).fontSize(14).fontColor('#666666')
+            Text(`- ${this.peerId}`).fontSize(14).fontColor(TRANSFER_MUTED)
           }
         }
         .width('100%')
@@ -701,7 +709,7 @@ struct FileTransferPage {
         if (this.sessionStartFailed) {
           Text($r('app.string.create_session_failed'))
             .fontSize(14)
-            .fontColor('#A72B30')
+            .fontColor(TRANSFER_ERROR)
             .padding(16)
           Button($r('app.string.back_home')).onClick(() => { router.back(); })
         }
@@ -716,12 +724,16 @@ struct FileTransferPage {
             })
             Row({ space: 6 }) {
               Button($r('app.string.import_from_system'), { buttonStyle: ButtonStyleMode.NORMAL })
+                .fontColor(TRANSFER_UPLOAD)
+                .backgroundColor($r('app.color.desk_soft'))
                 .height(28)
                 .fontSize(12)
                 .onClick(() => {
                   this.importFromSystem();
                 })
               Button($r('app.string.export_to_system'), { buttonStyle: ButtonStyleMode.NORMAL })
+                .fontColor(TRANSFER_UPLOAD)
+                .backgroundColor($r('app.color.desk_soft'))
                 .height(28)
                 .fontSize(12)
                 .onClick(() => {
@@ -751,7 +763,7 @@ struct FileTransferPage {
           }
           .layoutWeight(1)
           .height('100%')
-          .backgroundColor('#FAFAFA')
+          .backgroundColor($r('app.color.desk_field'))
           .borderRadius(8)
           .padding(4)
 
@@ -793,7 +805,7 @@ struct FileTransferPage {
           }
           .layoutWeight(1)
           .height('100%')
-          .backgroundColor('#FAFAFA')
+          .backgroundColor($r('app.color.desk_field'))
           .borderRadius(8)
           .padding(4)
         }
@@ -809,7 +821,7 @@ struct FileTransferPage {
               Text($r('app.string.transfer_list'))
                 .fontSize(12)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#666666')
+                .fontColor(TRANSFER_MUTED)
               Blank()
               Text($r('app.string.transfer_clear'))
                 .fontSize(12)
@@ -836,26 +848,28 @@ struct FileTransferPage {
           }
           .width('100%')
           .height(170)
-          .backgroundColor('#F5F5F5')
+          .backgroundColor($r('app.color.desk_soft'))
         }
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#FFFFFF')
+      .backgroundColor($r('app.color.desk_surface'))
 
       // ---- override confirm dialog ----
       if (this.showOverrideDialog) {
         Column() {
           Column() {
             Text($r('app.string.override_confirm_title'))
-              .fontSize(16).fontWeight(FontWeight.Medium).margin({ bottom: 8 })
+              .fontSize(16).fontWeight(FontWeight.Medium).fontColor(TRANSFER_INK).margin({ bottom: 8 })
             Scroll() {
-              Text(this.overrideText).fontSize(13).fontColor('#555555')
+              Text(this.overrideText).fontSize(13).fontColor(TRANSFER_MUTED)
             }
             .constraintSize({ maxHeight: 120 })
             .align(Alignment.Start)
             Row({ space: 12 }) {
               Button($r('app.string.skip'), { buttonStyle: ButtonStyleMode.NORMAL })
+                .fontColor(TRANSFER_UPLOAD)
+                .backgroundColor($r('app.color.desk_soft'))
                 .layoutWeight(1)
                 .onClick(() => {
                   this.answerOverride(false);
@@ -872,7 +886,7 @@ struct FileTransferPage {
           .width('82%')
           .padding(16)
           .borderRadius(12)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor($r('app.color.desk_surface'))
         }
         .width('100%')
         .height('100%')
@@ -1002,7 +1016,7 @@ struct FileTransferPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(Color.White)
+    .backgroundColor($r('app.color.desk_surface'))
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 }
