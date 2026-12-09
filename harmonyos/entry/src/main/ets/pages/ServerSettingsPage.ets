@@ -21,6 +21,30 @@ const OPT_RELAY_SERVER = 'relay-server';
 const OPT_API_SERVER = 'api-server';
 const OPT_KEY = 'key';
 
+@Component
+struct ServerSettingField {
+  label: Resource = $r('app.string.id_server');
+  hint: Resource = $r('app.string.id_server_hint');
+  @Link value: string;
+
+  build() {
+    Column({ space: 7 }) {
+      Text(this.label).fontSize(14).fontColor(INK).fontWeight(FontWeight.Medium)
+      TextInput({ placeholder: this.hint, text: this.value })
+        .enableKeyboardOnFocus(false)
+        .height(46)
+        .width('100%')
+        .fontColor(INK)
+        .backgroundColor($r('app.color.desk_field'))
+        .border({ width: 1, color: BORDER, radius: 8 })
+        .accessibilityText(this.label)
+        .onChange((value: string) => { this.value = value; })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+}
+
 @Entry
 @Component
 struct ServerSettingsPage {
@@ -108,6 +132,10 @@ struct ServerSettingsPage {
         this.settingsError = $r('app.string.server_import_invalid');
         return;
       }
+      if (profile.isEmpty()) {
+        this.settingsError = $r('app.string.server_import_empty');
+        return;
+      }
       this.setIdServer = profile.host;
       this.setRelayServer = profile.relay;
       this.setApiServer = profile.api;
@@ -121,6 +149,10 @@ struct ServerSettingsPage {
 
   private exportServerProfile(): void {
     const draft = this.serverDraft();
+    if (draft.isEmpty()) {
+      this.settingsError = $r('app.string.server_export_empty');
+      return;
+    }
     if (!this.validateProfile(draft)) {
       return;
     }
@@ -134,35 +166,29 @@ struct ServerSettingsPage {
   }
 
   @Builder
-  serverField(label: Resource, hint: Resource, value: string, update: (value: string) => void) {
-    Column({ space: 7 }) {
-      Text(label).fontSize(14).fontColor(INK).fontWeight(FontWeight.Medium)
-      TextInput({ placeholder: hint, text: value })
-        .enableKeyboardOnFocus(false)
-        .height(46)
-        .width('100%')
-        .fontColor(INK)
-        .backgroundColor($r('app.color.desk_field'))
-        .border({ width: 1, color: BORDER, radius: 8 })
-        .accessibilityText(label)
-        .onChange(update)
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Start)
-  }
-
-  @Builder
   serverSettings() {
     Column({ space: 16 }) {
       Text($r('app.string.network_settings_hint')).fontSize(14).fontColor(MUTED)
-      this.serverField($r('app.string.id_server'), $r('app.string.id_server_hint'),
-        this.setIdServer, (value: string) => { this.setIdServer = value; })
-      this.serverField($r('app.string.relay_server'), $r('app.string.relay_server_hint'),
-        this.setRelayServer, (value: string) => { this.setRelayServer = value; })
-      this.serverField($r('app.string.api_server'), $r('app.string.api_server_hint'),
-        this.setApiServer, (value: string) => { this.setApiServer = value; })
-      this.serverField($r('app.string.server_key'), $r('app.string.server_key_hint'),
-        this.setKey, (value: string) => { this.setKey = value; })
+      ServerSettingField({
+        label: $r('app.string.id_server'),
+        hint: $r('app.string.id_server_hint'),
+        value: this.$setIdServer,
+      })
+      ServerSettingField({
+        label: $r('app.string.relay_server'),
+        hint: $r('app.string.relay_server_hint'),
+        value: this.$setRelayServer,
+      })
+      ServerSettingField({
+        label: $r('app.string.api_server'),
+        hint: $r('app.string.api_server_hint'),
+        value: this.$setApiServer,
+      })
+      ServerSettingField({
+        label: $r('app.string.server_key'),
+        hint: $r('app.string.server_key_hint'),
+        value: this.$setKey,
+      })
       if (this.settingsError) {
         Text(this.settingsError).fontSize(13).fontColor('#A72B30')
       }

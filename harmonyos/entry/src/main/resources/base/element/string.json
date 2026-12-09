@@ -181,6 +181,22 @@
       "value": "Already at the root"
     },
     {
+      "name": "remote_drives",
+      "value": "Drives"
+    },
+    {
+      "name": "remote_directory_loading",
+      "value": "Loading remote folder…"
+    },
+    {
+      "name": "remote_directory_failed",
+      "value": "Unable to read the remote folder"
+    },
+    {
+      "name": "select_remote_directory",
+      "value": "Open a remote drive or folder first"
+    },
+    {
       "name": "file_num",
       "value": "File #"
     },
@@ -688,6 +704,8 @@
     { "name": "server_key_invalid", "value": "Enter the public key provided by the RustDesk server." },
     { "name": "server_import_invalid", "value": "The clipboard does not contain a RustDesk server configuration." },
     { "name": "server_import_review", "value": "Review the imported settings before saving." },
+    { "name": "server_import_empty", "value": "This server configuration contains no settings to import." },
+    { "name": "server_export_empty", "value": "Enter at least one server setting to copy." },
     { "name": "server_import_label", "value": "Paste RustDesk configuration" },
     { "name": "server_export_label", "value": "Copy server configuration" },
     { "name": "server_export_copied", "value": "Server configuration copied." },
@@ -714,7 +732,7 @@
     {"name": "settings_open_failed", "value": "Could not open settings"},
     {"name": "settings_keep_screen_on", "value": "Keep screen on"},
     {"name": "settings_keep_screen_on_detail", "value": "During remote desktop and file transfer sessions"},
-    {"name": "settings_show_cursor", "value": "Show remote cursor"},
+    {"name": "settings_show_cursor", "value": "Show remote cursor in view-only mode"},
     {"name": "settings_show_cursor_detail", "value": "Default for new remote desktop sessions"},
     {"name": "settings_share_detail", "value": "Approve each request locally. Device control is available on supported HarmonyOS PCs."},
     {"name": "settings_core_license", "value": "RustDesk core · GNU AGPL v3"},

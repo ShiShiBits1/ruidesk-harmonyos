@@ -166,11 +166,11 @@
     },
     {
       "name": "select_local_file",
-      "value": "请先在左侧选择条目"
+      "value": "请先在本机选择文件或文件夹"
     },
     {
       "name": "select_remote_file",
-      "value": "请先在右侧选择条目"
+      "value": "请先在远端选择文件或文件夹"
     },
     {
       "name": "local_root_reached",
@@ -179,6 +179,22 @@
     {
       "name": "remote_root_reached",
       "value": "已在根目录"
+    },
+    {
+      "name": "remote_drives",
+      "value": "盘符"
+    },
+    {
+      "name": "remote_directory_loading",
+      "value": "正在读取远端目录…"
+    },
+    {
+      "name": "remote_directory_failed",
+      "value": "无法读取远端目录"
+    },
+    {
+      "name": "select_remote_directory",
+      "value": "请先进入远端磁盘或文件夹"
     },
     {
       "name": "file_num",
@@ -688,6 +704,8 @@
     { "name": "server_key_invalid", "value": "请输入 RustDesk 服务器提供的公钥。" },
     { "name": "server_import_invalid", "value": "剪贴板没有有效的 RustDesk 服务器配置。" },
     { "name": "server_import_review", "value": "已导入，请核对后保存。" },
+    { "name": "server_import_empty", "value": "剪贴板里的服务器配置为空。" },
+    { "name": "server_export_empty", "value": "请至少填写一项服务器设置再复制。" },
     { "name": "server_import_label", "value": "粘贴 RustDesk 配置" },
     { "name": "server_export_label", "value": "复制服务器配置" },
     { "name": "server_export_copied", "value": "已复制服务器配置。" },
@@ -714,7 +732,7 @@
     {"name": "settings_open_failed", "value": "无法打开页面"},
     {"name": "settings_keep_screen_on", "value": "保持屏幕常亮"},
     {"name": "settings_keep_screen_on_detail", "value": "远程桌面和文件传输期间保持亮屏"},
-    {"name": "settings_show_cursor", "value": "显示远程光标"},
+    {"name": "settings_show_cursor", "value": "仅查看时显示远程光标"},
     {"name": "settings_show_cursor_detail", "value": "应用于新建的远程桌面会话"},
     {"name": "settings_share_detail", "value": "每次接入均需在本机确认。设备控制仅适用于支持该功能的鸿蒙电脑。"},
     {"name": "settings_core_license", "value": "RustDesk 核心 · GNU AGPL v3"},

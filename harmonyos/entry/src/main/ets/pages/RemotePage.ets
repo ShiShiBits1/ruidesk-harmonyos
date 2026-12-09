@@ -19,6 +19,7 @@ import { evStr, evNum, evBool, parseJsonArray, routerParams } from '../model/Uti
 
 const LOG_DOMAIN = 0x5253;
 const TAG = 'RustDeskRemote';
+const REMOTE_KEYBOARD_INPUT = 'remote_keyboard_input';
 
 // Mouse mask encoding (contract §2, src/common.rs::input):
 // mask = (buttons << 3) | type; type: MOVE=0 DOWN=1 UP=2 WHEEL=3.
@@ -289,6 +290,7 @@ struct RemotePage {
   @State trustDevice: boolean = false;
   // toolbar / soft keyboard
   @State showKeyboard: boolean = false;
+  private keyboardFocusPending: boolean = false;
   @State ctrlOn: boolean = false;
   @State altOn: boolean = false;
   @State shiftOn: boolean = false;
@@ -743,12 +745,13 @@ struct RemotePage {
     return this.videoW / this.remoteW;
   }
 
-  private remoteCursorDrawn(): boolean {
-    // Pointer mode owns the only on-screen cursor while active; the toggle
-    // keeps the user's preference for when pointer mode is left again.
-    return this.showRemoteCursor && !this.pointerMode && !this.cursorEmbedded &&
-      this.platform !== 'Android' && this.rcurPm !== undefined &&
+  private remoteCursorAvailable(): boolean {
+    return !this.cursorEmbedded && this.platform !== 'Android' && this.rcurPm !== undefined &&
       this.remoteW > 0 && this.remoteH > 0;
+  }
+
+  private remoteCursorDrawn(): boolean {
+    return this.viewOnly && this.showRemoteCursor && !this.pointerMode && this.remoteCursorAvailable();
   }
 
   private onMsgbox(ev: RdeskEvent): void {
@@ -1171,12 +1174,10 @@ struct RemotePage {
     }
     // Enter with the cursor at the center of the video (or the last remote
     // cursor position when the peer reports one).
-    this.vptrX = this.remoteCursorDrawn() ? this.rcurX * this.cursorScale() : this.videoW / 2;
-    this.vptrY = this.remoteCursorDrawn() ? this.rcurY * this.cursorScale() : this.videoH / 2;
+    const startAtRemoteCursor = this.showRemoteCursor && this.remoteCursorAvailable();
+    this.vptrX = startAtRemoteCursor ? this.rcurX * this.cursorScale() : this.videoW / 2;
+    this.vptrY = startAtRemoteCursor ? this.rcurY * this.cursorScale() : this.videoH / 2;
     this.vptrClamp();
-    // The virtual pointer replaces the remote-cursor overlay while active;
-    // remoteCursorDrawn() owns that exclusion so the user's overlay toggle
-    // survives mode switches.
     this.pointerMode = true;
     this.showVirtualMouse = true;
   }
@@ -1196,8 +1197,6 @@ struct RemotePage {
       this.vptrMouse((MOUSE_BUTTON_LEFT << 3) | MOUSE_TYPE_UP);
       this.vptrDragging = false;
     }
-    // Back to cursor mode: the remote-cursor overlay reappears only if the
-    // user left its toggle on (remoteCursorDrawn()).
     this.showVirtualMouse = false;
   }
 
@@ -1217,15 +1216,39 @@ struct RemotePage {
   // Physical mouse / keyboard (PC / 2in1)
   // ------------------------------------------------------------------
 
-  // Keyboard events only reach the page while the remote surface owns the
-  // focus; clicking the video takes it back from the toolbar or the soft
-  // keyboard input.
   private takeKeyFocus(): void {
+    if (this.showKeyboard && this.textInputFocused) {
+      return;
+    }
     try {
       focusControl.requestFocus('remote_root');
     } catch (e) {
       // The node can be missing during teardown; the next tap retries.
     }
+  }
+
+  private openRemoteKeyboard(): void {
+    this.keyboardFocusPending = true;
+    this.showKeyboard = true;
+  }
+
+  private focusRemoteKeyboard(area: Area): void {
+    if (!this.keyboardFocusPending || Number(area.width) <= 0) {
+      return;
+    }
+    this.keyboardFocusPending = false;
+    try {
+      this.getUIContext().getFocusController().requestFocus(REMOTE_KEYBOARD_INPUT);
+    } catch (error) {
+      hilog.warn(LOG_DOMAIN, TAG, 'focus remote keyboard: %{public}d', (error as BusinessError).code);
+    }
+  }
+
+  private closeRemoteKeyboard(): void {
+    this.keyboardFocusPending = false;
+    this.showKeyboard = false;
+    this.textInputFocused = false;
+    this.takeKeyFocus();
   }
 
   private mouseButtonMask(button: MouseButton): number {
@@ -2527,10 +2550,6 @@ struct RemotePage {
           .height(this.videoH > 0 ? this.videoH : '100%')
           .scale({ x: this.viewScale, y: this.viewScale })
           .translate({ x: this.viewX, y: this.viewY })
-          // Touch mode draws no local arrow overlay: the peer's real cursor
-          // (the remote cursor overlay, or the cursor embedded in the video)
-          // already shows where clicks land. Pointer mode still draws its
-          // virtual trackpad cursor below.
           if (this.pointerMode) {
             Path()
               .commands('M 0 0 L 0 21 L 5.5 16 L 9 24 L 12.5 22.5 L 9 15 L 16 15 Z')
@@ -2812,7 +2831,11 @@ struct RemotePage {
                 on: this.showKeyboard,
                 onTap: (): void => {
                   this.showToolbar = false;
-                  this.showKeyboard = !this.showKeyboard;
+                  if (this.showKeyboard) {
+                    this.closeRemoteKeyboard();
+                  } else {
+                    this.openRemoteKeyboard();
+                  }
                 }
               })
               ToolbarItem({
@@ -2976,6 +2999,9 @@ struct RemotePage {
           .width('100%')
           Row({ space: 8 }) {
             TextInput({ placeholder: $r('app.string.keyboard_hint'), text: this.keyboardInput })
+              .id(REMOTE_KEYBOARD_INPUT)
+              .enableKeyboardOnFocus(true)
+              .onAreaChange((_previous: Area, area: Area) => { this.focusRemoteKeyboard(area); })
               .layoutWeight(1)
               .height(38)
               .fontSize(14)
@@ -3003,10 +3029,7 @@ struct RemotePage {
               .height(38)
               .borderRadius(9)
               .backgroundColor('rgba(255,255,255,0.12)')
-              .onClick(() => {
-                this.showKeyboard = false;
-                this.textInputFocused = false;
-              })
+              .onClick(() => { this.closeRemoteKeyboard(); })
           }
           .width('100%')
         }
@@ -3473,29 +3496,18 @@ struct RemotePage {
                 .padding({ left: 6, right: 6, top: 2, bottom: 2 })
               }, (c: RadioItem) => `codec_${c.value}`)
               Divider().margin({ top: 4, bottom: 4 })
-              Row({ space: 8 }) {
-                Text($r('app.string.remote_cursor')).fontSize(14).fontColor('#333333')
-                Blank()
-                Toggle({ type: ToggleType.Switch, isOn: this.showRemoteCursor })
-                  .selectedColor('#1A6AF5')
-                  .onChange((on: boolean) => {
-                    if (on !== this.showRemoteCursor) {
-                      if (on) {
-                        // Pointer mode owns the only cursor while active;
-                        // enabling the overlay leaves it first.
-                        if (this.pointerMode) {
-                          this.leavePointerMode();
-                        }
-                        this.showRemoteCursor = true;
-                      } else {
-                        this.showRemoteCursor = false;
-                      }
-                    }
-                  })
+              if (this.viewOnly && !this.pointerMode) {
+                Row({ space: 8 }) {
+                  Text($r('app.string.remote_cursor')).fontSize(14).fontColor('#333333')
+                  Blank()
+                  Toggle({ type: ToggleType.Switch, isOn: this.showRemoteCursor })
+                    .selectedColor('#1A6AF5')
+                    .onChange((on: boolean) => { this.showRemoteCursor = on; })
+                }
+                .width('100%')
+                .padding({ left: 6, right: 6 })
+                Divider().margin({ top: 4, bottom: 4 })
               }
-              .width('100%')
-              .padding({ left: 6, right: 6 })
-              Divider().margin({ top: 4, bottom: 4 })
               Row({ space: 8 }) {
                 Text($r('app.string.view_only')).fontSize(14).fontColor('#333333')
                 Blank()

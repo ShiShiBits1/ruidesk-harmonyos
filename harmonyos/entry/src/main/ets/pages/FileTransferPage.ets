@@ -18,11 +18,13 @@ const TRANSFER_ERROR = $r('app.color.desk_danger');
 const TRANSFER_INK = $r('app.color.desk_ink');
 const UPLOAD_FILL = '#1B6C80';
 const DOWNLOAD_FILL = '#246547';
+const SPLIT_VIEW_MIN_WIDTH = 560;
 
 class FileEntry {
   name: string = '';
   path: string = '';
   isDir: boolean = false;
+  isDrive: boolean = false;
   size: number = 0;
 }
 
@@ -69,6 +71,11 @@ struct FileTransferPage {
   @State remoteEntries: FileEntry[] = [];
   @State remoteSel: FileEntry = new FileEntry();
   @State remoteHasSel: boolean = false;
+  @State remoteWindows: boolean = false;
+  @State remoteListingReady: boolean = false;
+  @State remoteReadFailed: boolean = false;
+  @State compactLayout: boolean = true;
+  @State showLocalPanel: boolean = true;
   @State jobs: JobItem[] = [];
   @State showOverrideDialog: boolean = false;
   @State overrideText: string = '';
@@ -82,6 +89,8 @@ struct FileTransferPage {
   @State twofaInput: string = '';
   @State trustDevice: boolean = false;
   private localRoot: string = '';
+  private remoteAuthorized: boolean = false;
+  private requestedRemotePath: string | undefined = undefined;
   private actId: number = 1;
   private overrideActId: number = 0;
   private overrideFileNum: number = 0;
@@ -140,29 +149,11 @@ struct FileTransferPage {
   private handleEvent(ev: RdeskEvent): void {
     switch (ev.name) {
       case 'file_dir': {
-        // Full listing response to ohos_read_dir (update_folder_files carries
-        // only job counts, not listings). The ohos side only queries the
-        // remote panel, so is_local is implicitly false.
         const fd = parseJsonObject(ev.get('value'));
-        const p = evStr(fd['path']);
-        if (p.length > 0) {
-          // The peer echoes the canonical path; adopt it first so entry paths
-          // and later navigation/upload targets match what it listed ('' ->
-          // its home).
-          this.remoteDir = p;
+        // Browse requests use id 0. Transfer jobs can also emit file_dir.
+        if (evNum(fd['id']) === 0) {
+          this.applyRemoteListing(evStr(fd['path']), arrayOfRecords(fd['entries']));
         }
-        const list: FileEntry[] = [];
-        for (const it of arrayOfRecords(fd['entries'])) {
-          const e = new FileEntry();
-          e.name = evStr(it['name']);
-          // FileType proto: Dir=0, DirLink=2, DirDrive=3; File/FileLink=4/5.
-          const t = evNum(it['entry_type']);
-          e.isDir = t === 0 || t === 2 || t === 3;
-          e.size = evNum(it['size']);
-          e.path = joinPath(this.remoteDir, e.name);
-          list.push(e);
-        }
-        this.remoteEntries = sortEntries(list);
         break;
       }
       case 'job_progress':
@@ -173,7 +164,15 @@ struct FileTransferPage {
         this.upsertJob(ev.num('id'), ev.num('file_num'), 0, 0, '', true);
         break;
       case 'job_error':
-        this.upsertJob(ev.num('id'), ev.num('file_num'), 0, 0, ev.get('err'), true);
+        if (ev.num('id') === 0) {
+          // The error has no path. Keep waiting for a matching listing in
+          // case this error belongs to an earlier directory request.
+          if (this.requestedRemotePath !== undefined) {
+            this.remoteReadFailed = true;
+          }
+        } else {
+          this.upsertJob(ev.num('id'), ev.num('file_num'), 0, 0, ev.get('err'), true);
+        }
         break;
       case 'override_file_confirm':
         this.overrideActId = ev.num('id');
@@ -205,6 +204,8 @@ struct FileTransferPage {
         // so fetch the remote listing now.
         this.showPasswordDialog = false;
         this.showTwofaDialog = false;
+        this.remoteWindows = ev.get('platform').toLowerCase() === 'windows';
+        this.remoteAuthorized = true;
         this.refreshRemote();
         break;
       default:
@@ -418,6 +419,7 @@ struct FileTransferPage {
       return;
     }
     this.localDir = e.path;
+    this.localHasSel = false;
     this.refreshLocal();
   }
 
@@ -427,6 +429,7 @@ struct FileTransferPage {
       return;
     }
     this.localDir = parentPath(this.localDir);
+    this.localHasSel = false;
     this.refreshLocal();
   }
 
@@ -514,12 +517,63 @@ struct FileTransferPage {
   }
 
   // ------------------------------------------------------------------
-  // Remote panel (ohos_read_dir + update_folder_files)
+  // Remote panel
   // ------------------------------------------------------------------
 
   private refreshRemote(): void {
+    if (!this.remoteAuthorized) {
+      return;
+    }
     this.remoteEntries = [];
+    this.remoteHasSel = false;
+    this.remoteListingReady = false;
+    this.remoteReadFailed = false;
+    this.requestedRemotePath = this.remoteDir;
     ffiReadDir(this.uuid, this.remoteDir, false, true);
+  }
+
+  private remotePathKey(path: string): string {
+    if (!this.remoteWindows || path === '/') {
+      return path;
+    }
+    return path.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase();
+  }
+
+  private remoteChildPath(name: string): string {
+    const path = joinPath(this.remoteDir, name);
+    return this.remoteWindows ? path.replace(/\//g, '\\') : path;
+  }
+
+  private applyRemoteListing(path: string, entries: Record<string, Object>[]): void {
+    const requested = this.requestedRemotePath;
+    // An empty request opens the peer's home. Subsequent responses must
+    // match the requested directory, even after quickly switching drives.
+    if (requested === undefined || path.length === 0 ||
+      (requested.length > 0 && this.remotePathKey(requested) !== this.remotePathKey(path))) {
+      return;
+    }
+    this.requestedRemotePath = undefined;
+    this.remoteDir = this.remoteWindows && /^[A-Za-z]:$/.test(path) ? path + '\\' : path;
+    const drives = this.remoteWindows && this.remoteDir === '/';
+    const list: FileEntry[] = [];
+    for (const it of entries) {
+      const name = evStr(it['name']);
+      const type = evNum(it['entry_type']);
+      // RustDesk FileType uses DirDrive (3) for Windows logical drives.
+      if (drives ? type !== 3 || !/^[A-Za-z]:$/.test(name) : type === 3) {
+        continue;
+      }
+      const e = new FileEntry();
+      e.name = name;
+      e.isDrive = drives;
+      e.isDir = type === 0 || type === 2 || e.isDrive;
+      e.size = evNum(it['size']);
+      e.path = e.isDrive ? name + '\\' : this.remoteChildPath(name);
+      list.push(e);
+    }
+    this.remoteEntries = sortEntries(list);
+    this.remoteReadFailed = false;
+    this.remoteListingReady = true;
   }
 
   private enterRemote(e: FileEntry): void {
@@ -527,8 +581,11 @@ struct FileTransferPage {
       return;
     }
     this.remoteDir = e.path;
-    // The old selection belongs to the previous directory.
-    this.remoteHasSel = false;
+    this.refreshRemote();
+  }
+
+  private showRemoteDrives(): void {
+    this.remoteDir = '/';
     this.refreshRemote();
   }
 
@@ -537,11 +594,14 @@ struct FileTransferPage {
       promptAction.showToast({ message: $r('app.string.remote_root_reached'), duration: 1500 });
       return;
     }
-    this.remoteDir = parentPath(this.remoteDir);
-    if (this.remoteDir.length === 0) {
-      this.remoteDir = '/';
+    if (this.remoteWindows) {
+      const path = this.remotePathKey(this.remoteDir);
+      if (/^[a-z]:$/.test(path) || /^\\\\[^\\]+\\[^\\]+$/.test(path)) {
+        this.showRemoteDrives();
+        return;
+      }
     }
-    this.remoteHasSel = false;
+    this.remoteDir = parentPath(this.remoteDir) || '/';
     this.refreshRemote();
   }
 
@@ -549,12 +609,20 @@ struct FileTransferPage {
   // Transfer actions
   // ------------------------------------------------------------------
 
+  private canUpload(): boolean {
+    return this.remoteListingReady && (!this.remoteWindows || this.remoteDir !== '/');
+  }
+
   private upload(): void {
     if (!this.localHasSel) {
       promptAction.showToast({ message: $r('app.string.select_local_file'), duration: 2000 });
       return;
     }
-    const to = joinPath(this.remoteDir, this.localSel.name);
+    if (!this.canUpload()) {
+      promptAction.showToast({ message: $r('app.string.select_remote_directory'), duration: 2000 });
+      return;
+    }
+    const to = this.remoteChildPath(this.localSel.name);
     const id = this.actId++;
     const job = new JobItem();
     job.id = id;
@@ -572,8 +640,6 @@ struct FileTransferPage {
       promptAction.showToast({ message: $r('app.string.select_remote_file'), duration: 2000 });
       return;
     }
-    // The selection carries its own full path: remoteDir may have changed
-    // since it was picked.
     const from = this.remoteSel.path;
     const to = joinPath(this.localDir, this.remoteSel.name);
     const id = this.actId++;
@@ -605,31 +671,52 @@ struct FileTransferPage {
   }
 
   @Builder
-  PanelHeader(label: ResourceStr, dir: string, onUp: () => void, onRefresh: () => void) {
+  directoryHeader(local: boolean) {
     Column({ space: 4 }) {
-      Text(label).fontSize(14).fontWeight(FontWeight.Medium).fontColor(TRANSFER_INK)
-      Text(dir.length > 0 ? dir : '/')
+      if (!this.compactLayout) {
+        Text(local ? $r('app.string.local') : $r('app.string.remote'))
+          .fontSize(14).fontWeight(FontWeight.Medium).fontColor(TRANSFER_INK)
+      }
+      Text(local ? this.localDir :
+        this.remoteWindows && this.remoteDir === '/' ? $r('app.string.remote_drives') : this.remoteDir)
         .fontSize(11)
         .fontColor(TRANSFER_MUTED)
         .maxLines(2)
+        .wordBreak(WordBreak.BREAK_ALL)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
       Row({ space: 6 }) {
         Button($r('app.string.parent_dir'), { buttonStyle: ButtonStyleMode.NORMAL })
           .fontColor(TRANSFER_UPLOAD)
           .backgroundColor($r('app.color.desk_soft'))
-          .height(28)
+          .height(this.compactLayout ? 36 : 28)
           .fontSize(12)
           .onClick(() => {
-            onUp();
+            if (local) {
+              this.localUp();
+            } else {
+              this.remoteUp();
+            }
           })
         Button($r('app.string.refresh'), { buttonStyle: ButtonStyleMode.NORMAL })
           .fontColor(TRANSFER_UPLOAD)
           .backgroundColor($r('app.color.desk_soft'))
-          .height(28)
+          .height(this.compactLayout ? 36 : 28)
           .fontSize(12)
           .onClick(() => {
-            onRefresh();
+            if (local) {
+              this.refreshLocal();
+            } else {
+              this.refreshRemote();
+            }
           })
-        Blank()
+        if (!local && this.remoteWindows && this.remoteDir !== '/') {
+          Button($r('app.string.remote_drives'), { buttonStyle: ButtonStyleMode.NORMAL })
+            .fontColor(TRANSFER_UPLOAD)
+            .backgroundColor($r('app.color.desk_soft'))
+            .height(this.compactLayout ? 36 : 28)
+            .fontSize(12)
+            .onClick(() => this.showRemoteDrives())
+        }
       }
       .width('100%')
     }
@@ -639,10 +726,10 @@ struct FileTransferPage {
   }
 
   @Builder
-  FileRow(e: FileEntry, selected: boolean, onSelect: () => void, onOpen: () => void) {
+  fileRow(e: FileEntry, local: boolean) {
     Row({ space: 6 }) {
       SymbolGlyph(e.isDir ? $r('sys.symbol.folder') : $r('sys.symbol.doc'))
-        .fontSize(14)
+        .fontSize(16)
         .fontColor([TRANSFER_UPLOAD])
       Text(e.name)
         .fontSize(13)
@@ -652,20 +739,113 @@ struct FileTransferPage {
       if (!e.isDir) {
         Text(formatBytes(e.size)).fontSize(11).fontColor(TRANSFER_MUTED)
       }
-      if (e.isDir) {
+      if (e.isDrive) {
+        Text($r('app.string.open')).fontSize(12).fontColor(TRANSFER_UPLOAD)
+      } else if (e.isDir) {
         Text($r('app.string.open')).fontSize(12).fontColor(TRANSFER_UPLOAD)
           .onClick(() => {
-            onOpen();
+            if (local) {
+              this.enterLocal(e);
+            } else {
+              this.enterRemote(e);
+            }
           })
       }
     }
     .width('100%')
     .padding({ left: 8, right: 8, top: 8, bottom: 8 })
+    .constraintSize({ minHeight: this.compactLayout ? 44 : 36 })
     .borderRadius(6)
-    .backgroundColor(selected ? $r('app.color.desk_selected') : Color.Transparent)
+    .backgroundColor((local ? this.localHasSel && this.localSel.path === e.path :
+      this.remoteHasSel && this.remoteSel.path === e.path) ? $r('app.color.desk_selected') : Color.Transparent)
     .onClick(() => {
-      onSelect();
+      if (e.isDrive) {
+        this.enterRemote(e);
+      } else if (local) {
+        this.localSel = e;
+        this.localHasSel = true;
+      } else {
+        this.remoteSel = e;
+        this.remoteHasSel = true;
+      }
     })
+  }
+
+  @Builder
+  directoryPanel(local: boolean) {
+    Column() {
+      this.directoryHeader(local)
+      if (local) {
+        Row({ space: 6 }) {
+          Button($r('app.string.import_from_system'), { buttonStyle: ButtonStyleMode.NORMAL })
+            .fontColor(TRANSFER_UPLOAD)
+            .backgroundColor($r('app.color.desk_soft'))
+            .height(this.compactLayout ? 36 : 28)
+            .fontSize(12)
+            .onClick(() => this.importFromSystem())
+          Button($r('app.string.export_to_system'), { buttonStyle: ButtonStyleMode.NORMAL })
+            .fontColor(TRANSFER_UPLOAD)
+            .backgroundColor($r('app.color.desk_soft'))
+            .height(this.compactLayout ? 36 : 28)
+            .fontSize(12)
+            .onClick(() => this.exportToSystem())
+        }
+        .width('100%')
+        .padding({ left: 8, right: 8 })
+      }
+      if ((local ? this.localEntries.length : this.remoteEntries.length) === 0) {
+        Text(local || this.remoteListingReady ? $r('app.string.empty_dir') :
+          this.remoteReadFailed ? $r('app.string.remote_directory_failed') : $r('app.string.remote_directory_loading'))
+          .fontSize(12)
+          .fontColor(TRANSFER_MUTED)
+          .padding({ top: 20, left: 8, right: 8 })
+      } else {
+        List({ space: 2 }) {
+          ForEach(local ? this.localEntries : this.remoteEntries, (e: FileEntry) => {
+            ListItem() {
+              this.fileRow(e, local)
+            }
+          }, (e: FileEntry) => e.path)
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        .scrollBar(BarState.Auto)
+      }
+    }
+    .layoutWeight(1)
+    .height('100%')
+    .backgroundColor($r('app.color.desk_field'))
+    .borderRadius(8)
+    .padding(4)
+  }
+
+  @Builder
+  directoryTab(local: boolean) {
+    Button(local ? $r('app.string.local') : $r('app.string.remote'), { type: ButtonType.Normal })
+      .layoutWeight(1)
+      .height(44)
+      .borderRadius(8)
+      .fontSize(14)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(this.showLocalPanel === local ? TRANSFER_UPLOAD : TRANSFER_INK)
+      .backgroundColor(this.showLocalPanel === local ? $r('app.color.desk_selected') : Color.Transparent)
+      .accessibilitySelected(this.showLocalPanel === local)
+      .onClick(() => {
+        this.showLocalPanel = local;
+      })
+  }
+
+  private transferReady(upload: boolean): boolean {
+    return upload ? this.localHasSel && this.canUpload() : this.remoteHasSel;
+  }
+
+  private transfer(upload: boolean): void {
+    if (upload) {
+      this.upload();
+    } else {
+      this.download();
+    }
   }
 
   @Builder
@@ -675,22 +855,31 @@ struct FileTransferPage {
         .width(44)
         .height(44)
         .fontSize(20)
-        .fontColor((upload ? this.localHasSel : this.remoteHasSel) ? Color.White : TRANSFER_MUTED)
-        .backgroundColor((upload ? this.localHasSel : this.remoteHasSel) ?
+        .fontColor(this.transferReady(upload) ? Color.White : TRANSFER_MUTED)
+        .backgroundColor(this.transferReady(upload) ?
           (upload ? UPLOAD_FILL : DOWNLOAD_FILL) : $r('app.color.desk_soft'))
         .accessibilityText(upload ? $r('app.string.upload_to_remote') : $r('app.string.download_to_local'))
-        .onClick(() => {
-          if (upload) {
-            this.upload();
-          } else {
-            this.download();
-          }
-        })
+        .onClick(() => this.transfer(upload))
       Text(upload ? $r('app.string.upload_to_remote') : $r('app.string.download_to_local'))
         .fontSize(12)
         .fontColor(TRANSFER_MUTED)
         .textAlign(TextAlign.Center)
     }
+  }
+
+  @Builder
+  compactTransferButton(upload: boolean) {
+    Button(upload ? $r('app.string.upload_to_remote') : $r('app.string.download_to_local'),
+      { type: ButtonType.Normal })
+      .layoutWeight(1)
+      .height(44)
+      .borderRadius(10)
+      .fontSize(14)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(this.transferReady(upload) ? Color.White : TRANSFER_INK)
+      .backgroundColor(this.transferReady(upload) ?
+        (upload ? UPLOAD_FILL : DOWNLOAD_FILL) : $r('app.color.desk_soft'))
+      .onClick(() => this.transfer(upload))
   }
 
   build() {
@@ -728,100 +917,32 @@ struct FileTransferPage {
             .padding(16)
         }
 
+        if (this.compactLayout) {
+          Row({ space: 4 }) {
+            this.directoryTab(true)
+            this.directoryTab(false)
+          }
+          .width('100%')
+          .padding({ left: 6, right: 6 })
+          .enabled(!this.sessionStartFailed)
+        }
+
         Row({ space: 6 }) {
-          // ---- local panel ----
-          Column() {
-            this.PanelHeader($r('app.string.local'), this.localDir, (): void => {
-              this.localUp();
-            }, (): void => {
-              this.refreshLocal();
-            })
-            Row({ space: 6 }) {
-              Button($r('app.string.import_from_system'), { buttonStyle: ButtonStyleMode.NORMAL })
-                .fontColor(TRANSFER_UPLOAD)
-                .backgroundColor($r('app.color.desk_soft'))
-                .height(28)
-                .fontSize(12)
-                .onClick(() => {
-                  this.importFromSystem();
-                })
-              Button($r('app.string.export_to_system'), { buttonStyle: ButtonStyleMode.NORMAL })
-                .fontColor(TRANSFER_UPLOAD)
-                .backgroundColor($r('app.color.desk_soft'))
-                .height(28)
-                .fontSize(12)
-                .onClick(() => {
-                  this.exportToSystem();
-                })
-            }
-            .width('100%')
-            List({ space: 2 }) {
-              ForEach(this.localEntries, (e: FileEntry) => {
-                ListItem() {
-                  this.FileRow(e, this.localHasSel && this.localSel.path === e.path, (): void => {
-                    this.localSel = e;
-                    this.localHasSel = true;
-                  }, (): void => {
-                    this.enterLocal(e);
-                  })
-                }
-              }, (e: FileEntry) => `local_${e.path}`)
-            }
-            .width('100%')
-            .layoutWeight(1)
-            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-            if (this.localEntries.length === 0) {
-              Text($r('app.string.empty_dir')).fontSize(12).fontColor(TRANSFER_MUTED)
-                .margin({ top: 20 })
-            }
+          if (!this.compactLayout || this.showLocalPanel) {
+            this.directoryPanel(true)
           }
-          .layoutWeight(1)
-          .height('100%')
-          .backgroundColor($r('app.color.desk_field'))
-          .borderRadius(8)
-          .padding(4)
-
-          // Transfer actions retain their file-selection prompts.
-          Column({ space: 16 }) {
-            this.transferDirection(true)
-            this.transferDirection(false)
-          }
-          .width(66)
-          .height('100%')
-          .justifyContent(FlexAlign.Center)
-
-          // ---- remote panel ----
-          Column() {
-            this.PanelHeader($r('app.string.remote'), this.remoteDir, (): void => {
-              this.remoteUp();
-            }, (): void => {
-              this.refreshRemote();
-            })
-            List({ space: 2 }) {
-              ForEach(this.remoteEntries, (e: FileEntry) => {
-                ListItem() {
-                  this.FileRow(e, this.remoteHasSel && this.remoteSel.path === e.path, (): void => {
-                    this.remoteSel = e;
-                    this.remoteHasSel = true;
-                  }, (): void => {
-                    this.enterRemote(e);
-                  })
-                }
-              }, (e: FileEntry) => `remote_${e.path}`)
+          if (!this.compactLayout) {
+            Column({ space: 16 }) {
+              this.transferDirection(true)
+              this.transferDirection(false)
             }
-            .width('100%')
-            .layoutWeight(1)
-            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-            if (this.remoteEntries.length === 0) {
-              Text($r('app.string.empty_dir')).fontSize(12).fontColor(TRANSFER_MUTED)
-                .margin({ top: 20 })
-            }
+            .width(66)
+            .height('100%')
+            .justifyContent(FlexAlign.Center)
           }
-          .layoutWeight(1)
-          .height('100%')
-          .backgroundColor($r('app.color.desk_field'))
-          .borderRadius(8)
-          .padding(4)
+          if (!this.compactLayout || !this.showLocalPanel) {
+            this.directoryPanel(false)
+          }
         }
         .width('100%')
         .layoutWeight(1)
@@ -864,6 +985,14 @@ struct FileTransferPage {
           .height('26%')
           .constraintSize({ maxHeight: 170 })
           .backgroundColor($r('app.color.desk_soft'))
+        }
+        if (this.compactLayout && !this.sessionStartFailed) {
+          Row({ space: 8 }) {
+            this.compactTransferButton(true)
+            this.compactTransferButton(false)
+          }
+          .width('100%')
+          .padding({ left: 10, right: 10, top: 6, bottom: 8 })
         }
       }
       .width('100%')
@@ -1033,5 +1162,11 @@ struct FileTransferPage {
     .height('100%')
     .backgroundColor($r('app.color.desk_surface'))
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    .onAreaChange((_old: Area, area: Area) => {
+      const width = Number(area.width);
+      if (width > 0) {
+        this.compactLayout = width < SPLIT_VIEW_MIN_WIDTH;
+      }
+    })
   }
 }

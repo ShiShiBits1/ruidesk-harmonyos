@@ -6,6 +6,10 @@ export class ServerProfile {
   api: string = '';
   key: string = '';
 
+  isEmpty(): boolean {
+    return this.host === '' && this.relay === '' && this.api === '' && this.key === '';
+  }
+
   encode(): string {
     const bytes = new util.TextEncoder().encodeInto(JSON.stringify(this));
     const payload = new util.Base64Helper().encodeToStringSync(bytes, util.Type.BASIC_URL_SAFE);
